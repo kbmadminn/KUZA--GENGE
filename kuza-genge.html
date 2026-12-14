@@ -7,7 +7,6 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#16a34a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="KUZA GENGE">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
@@ -29,6 +28,9 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 .loginRight{flex:1;background:#fff;padding:40px 30px;display:flex;flex-direction:column;justify-content:center;max-width:520px;margin:25px;border-radius:16px}
 .loginBtn{background:#16a34a;color:#fff;width:100%;padding:13px;font-size:16px}
 .doc{border:2px solid #1e3a8a;padding:15px;background:#fff}.sig{margin-top:30px;display:flex;justify-content:space-between;gap:10px}.sig div{flex:1;text-align:center;border-top:1px solid #000;padding-top:5px;font-size:12px}
+.gen-img{display:block;width:100%;max-width:420px;border-radius:12px;margin-top:15px;border:3px solid #fff}
+.banner{display:block;width:100%;height:170px;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.side-img{display:block;width:100%;border-radius:10px;margin-top:10px;border:2px solid #fff}
 #printArea{display:none}
 #installBtn{display:none;background:#facc15;color:#000;width:100%;padding:12px;margin-top:10px;font-size:16px}
 @media(max-width:750px){.layout{flex-direction:column}.sidebar{width:100%}.loginWrap{flex-direction:column}.flex{flex-direction:column}}
@@ -37,14 +39,14 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 </head>
 <body>
 <div id="loginBox" class="loginWrap">
-<div class="loginLeft"><h1>KUZA<br>GENGE</h1><p>Stock - Mpesa - Mtaji - Wadai - Faida</p><p style="background:rgba(255,255,255,0.2);padding:10px;border-radius:8px">Karibu kwenye Genge lako!</p><button id="installBtn" onclick="installApp()">📲 INSTALL APP - Tumia Bila Internet</button><p id="installHint" style="font-size:13px">Kwenye simu: Bonyeza ⋮ juu kulia → Add to Home Screen / Install App</p></div>
+<div class="loginLeft"><h1>KUZA<br>GENGE</h1><img src="genge.jpg" class="gen-img" alt="Genge"><p>Stock - Mpesa - Mtaji - Wadai - Faida</p><p style="background:rgba(255,255,255,0.2);padding:10px;border-radius:8px">Karibu kwenye Genge lako!</p><button id="installBtn" onclick="installApp()">📲 INSTALL APP - Tumia Bila Internet</button><p style="font-size:13px">Kwenye simu: Bonyeza ⋮ juu kulia → Add to Home Screen / Install App</p></div>
 <div class="loginRight"><h2>Karibu<br><span style="color:#16a34a">Ingia Kwenye KUZA GENGE</span></h2>
 <div id="loginForm"><label>Username</label><input id="u" placeholder="admin"><label>Password</label><input id="p" type="password" placeholder="1234"><button class="loginBtn" onclick="ingia()">INGIA</button><p id="msg" style="color:red"></p><button class="B" onclick="showForgot()" style="background:#fff;color:#2563eb;text-decoration:underline">Umesahau Password? Bonyeza Hapa</button><div style="background:#fefce8;padding:10px;border-radius:8px;margin-top:10px">Username: <b>admin</b><br>Password: <b>1234</b></div></div>
 <div id="forgotForm" style="display:none"><h3>Umesahau Password?</h3><label>Username</label><input id="fUser" placeholder="admin"><label>Password Mpya</label><input id="fPass" type="password"><label>Rudia</label><input id="fPass2" type="password"><button class="loginBtn" onclick="resetPassword()">WEKA PASSWORD MPYA</button><button class="B" onclick="showLogin()" style="background:#fff;color:#2563eb">Rudi Ku-ingia</button><p id="fMsg" style="color:red"></p></div>
 </div></div>
 <div id="main" style="display:none">
 <div class="topbar"><div><b style="font-size:20px">KUZA GENGE</b><br><small id="who"></small> | <span id="serverStatus">Imehifadhiwa</span> | <span id="netStatus">🌐 Online</span></div><div><button class="B" onclick="show('report')" style="background:#facc15;color:#000">REPORT</button><button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">TEST SERVER</button><button class="B" onclick="downloadBackup()">BACKUP</button><button class="R" onclick="toka()">LOG OUT</button></div></div>
-<div class="layout"><div class="sidebar"><h3>MENU</h3><div id="sideMenu"></div><button id="installBtn2" onclick="installApp()" style="display:none;background:#facc15;color:#000;width:100%;margin-top:10px">📲 INSTALL APP</button></div><div class="main"><div id="app"></div><div id="printArea"></div></div></div>
+<div class="layout"><div class="sidebar"><h3>MENU</h3><div id="sideMenu"></div><img src="genge.jpg" class="side-img" alt="Genge"><button id="installBtn2" onclick="installApp()" style="display:none;background:#facc15;color:#000;width:100%;margin-top:10px">📲 INSTALL APP</button></div><div class="main"><div id="app"></div><div id="printArea"></div></div></div>
 </div>
 <script>
 var SUPABASE_URL = 'https://pcydlhcayeipvwlfkuwg.supabase.co';
@@ -117,7 +119,7 @@ function toka(){ localStorage.removeItem('KUZA_SES'); location.reload(); }
 function showForgot(){ document.getElementById('loginForm').style.display = 'none'; document.getElementById('forgotForm').style.display = 'block'; }
 function showLogin(){ document.getElementById('forgotForm').style.display = 'none'; document.getElementById('loginForm').style.display = 'block'; }
 function resetPassword(){ var u = val('fUser').toLowerCase(); var np = val('fPass'); var np2 = val('fPass2'); var f = null; DB.users.forEach(function(x){ if(x.u.toLowerCase()===u) f = x; }); if(!f){ document.getElementById('fMsg').innerText = 'Username hayupo!'; return; } if(!np || np.length < 4){ document.getElementById('fMsg').innerText = 'Mpya angalau 4'; return; } if(np !== np2){ document.getElementById('fMsg').innerText = 'Hazilingani!'; return; } f.p = np; save(); document.getElementById('fMsg').style.color = 'green'; document.getElementById('fMsg').innerText = 'Imebadilika!'; setTimeout(function(){ showLogin(); }, 800); }
-function renderMenu(){
+ function renderMenu(){
 var unpaid = 0;
 DB.debts.forEach(function(d){ if(d.status !== 'Amelipa') unpaid += Number(d.amt) - Number(d.paid || 0); });
 var h = '';
@@ -144,6 +146,7 @@ function show(p){
 var h=''; var c=calcKuza(); var cap=calcCapital(); var mp=calcMpesa(); var db=calcDebts();
 if(p==='home'){
 var low=DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty||5); });
+h+='<img src="genge.jpg" class="banner" alt="Genge">';
 h+='<div class="C"><h3>KUZA GENGE - DASHBOARD</h3><p>Karibu <b>'+esc(CUR.name)+'</b></p><div class="flex">';
 h+='<div class="C" style="background:#dcfce7"><b>MTAJI</b><br><b>'+F(cap.total)+'</b></div>';
 h+='<div class="C" style="background:#eff6ff"><b>MPESA BAL</b><br><b>'+F(mp.mpesaBal)+'</b></div>';
@@ -154,8 +157,8 @@ h+='</div><button class="G" onclick="show(\'capital\')">WEKA MTAJI</button> <but
 if(db.unpaid>0){ h+='<div class="C" style="background:#fee2e2"><h4>Wadai - Hawajalipa '+F(db.unpaid)+'</h4>'+tbl(['Jina','Tarehe Alikopa','Amount','Baki'], DB.debts.filter(function(d){return d.status!=='Amelipa';}).map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>'; }))+'</div>'; }
 if(low.length){ h+='<div class="C" style="background:#fef9c3"><h4>Stock Imepungua</h4>'+tbl(['Bidhaa','Zilizo Baki'], low.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+s.qty+'</td></tr>'; }))+'</div>'; }
 h+='<div class="C"><h4>Stock</h4>'+tbl(['Bidhaa','Stock','Bei Kununua','Bei Kuuzia','Faida / Moja'], DB.stock.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+s.qty+'</td><td>'+F(s.buyPrice)+'</td><td>'+F(s.sellPrice)+'</td><td>'+F(Number(s.sellPrice)-Number(s.buyPrice))+'</td></tr>'; }))+'</div>';
-}
-if(p==='capital'){
+   }
+ if(p==='capital'){
 h+='<div class="C"><h3>MTAJI - Opening Stock</h3><div class="flex"><div class="C" style="background:#eff6ff"><b>Mpesa Mtaji</b><br>'+F(cap.mpesaCap)+'</div><div class="C" style="background:#dcfce7"><b>Genge</b><br>'+F(cap.gengeCap)+'</div><div class="C" style="background:#fef9c3"><b>Kuongezewa</b><br>'+F(cap.addCap)+'</div><div class="C"><b>Float</b><br>'+F(cap.floatCap)+'</div><div class="C"><b>Jumla</b><br>'+F(cap.total)+'</div></div></div>';
 h+='<div class="C"><h4>Weka Mtaji Mpya</h4><label>1. Mtaji wa Wapi?</label><select id="capWhere" onchange="onCapWhere()"><option>Mpesa</option><option>Genge</option><option>Kuongezewa</option></select><label>2. Aina gani?</label><select id="capKind"><option>Mtaji</option><option>Commission</option><option>Float</option></select><p id="capHint" style="color:#16a34a">Mpesa: Mtaji au Commission au Float</p><label>3. Kiasi</label><input id="capAmt" type="number" placeholder="200000"><label>4. Maelezo</label><input id="capNote" placeholder="Mtaji wa kuanzia"><button class="G" onclick="addCapital()">WEKA MTAJI</button></div>';
 h+='<div class="C"><h4>Historia ya Mtaji</h4>'+tbl(['Tarehe','Wapi','Aina','Kiasi','Maelezo'], DB.capital.map(function(x){ return '<tr><td>'+x.date+'</td><td>'+esc(x.where)+'</td><td>'+esc(x.kind)+'</td><td>'+F(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>'; }))+'</div>';
@@ -182,7 +185,7 @@ if(p==='purchase'){
 h+='<div class="C"><h3>MANUNUZI</h3><label>Chagua Bidhaa</label><select id="puName">'+DB.stock.map(function(s){ return '<option>'+esc(s.name)+'</option>'; }).join('')+'</select><label>Idadi</label><input id="puQty" type="number" placeholder="10" oninput="calcPurchase()"><div id="puCalc" style="font-weight:bold;color:#16a34a"></div><label>Umenunua Kwa Nani?</label><input id="puFrom" placeholder="Muuzaji wa Jumla"><button class="G" onclick="doPurchase()">WEKA MANUNUZI</button></div>';
 h+='<div class="C"><h4>Historia ya Manunuzi</h4>'+tbl(['Tarehe','Bidhaa','Idadi','Jumla'], DB.purchases.map(function(x){ return '<tr><td>'+x.date+'</td><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+F(x.total)+'</td></tr>'; }))+'</div>';
 }
- if(p==='sales'){
+if(p==='sales'){
 h+='<div class="C"><h3>MAUZO - Bidhaa + Mpesa</h3></div>';
 h+='<div class="flex"><div class="C"><h4>Uza Bidhaa</h4><label>Chagua Bidhaa</label><select id="saName" onchange="showSaleInfo()">'+DB.stock.map(function(s){ return '<option>'+esc(s.name)+'</option>'; }).join('')+'</select><div id="saInfo" style="font-weight:bold"></div><label>Idadi</label><input id="saQty" type="number" placeholder="2" oninput="calcSale()"><div id="saCalc" style="font-weight:bold;color:#16a34a"></div><label>Mteja</label><input id="saCustomer" placeholder="Juma"><label>Amelipa au Mkopo?</label><select id="saMode"><option value="cash">Cash - Amelipa Sasa</option><option value="debt">Mkopo - Tunamudai</option></select><button class="G" onclick="doSale()">WEKA MAUZO</button></div>';
 h+='<div class="C"><h4>Mpesa Kwenye Mauzo</h4><label>Jina</label><input id="mp2Customer" placeholder="Neema"><label>Aina</label><select id="mp2Type"><option>Kutoa</option><option>Kuweka</option></select><label>Kiasi</label><input id="mp2Amt" type="number" placeholder="50000"><label>Commission</label><input id="mp2Comm" type="number" placeholder="500"><button class="B" onclick="addMpesaFromSales()">WEKA MPESA KUTOKA MAUZO</button></div></div>';
@@ -208,7 +211,7 @@ if(p==='changepass'){
 h+='<div class="C"><h3>Badilisha Password</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangeInside()">BADILISHA PASSWORD</button></div>';
 }
 if(p==='report'){
-h+='<div class="C"><h3>REPORT - KUZA GENGE</h3><div style="background:'+(c.profit>=0?'#dcfce7':'#fecaca')+';padding:15px;border-radius:10px;text-align:center"><h2>'+(c.profit>=0?'FAIDA':'HASARA')+'</h2><p>Mapato: <b>'+F(c.ti)+'</b> - Matumizi: <b>'+F(c.te)+'</b> = <b>'+F(c.profit)+'</b></p><p>Mtaji: '+F(cap.total)+' | Mpesa: '+F(c.mpesaBal)+' | Cash: '+F(c.cashBal)+' | Wadai: '+F(c.debtsUnpaid)+' | Faida ya Mauzo: '+F(c.salesProfit)+' | Stock: '+F(c.stockValue)+'</p></div>';
+h+='<div class="C"><h3>REPORT - KUZA GENGE</h3><img src="genge.jpg" class="banner" alt="Genge"><div style="background:'+(c.profit>=0?'#dcfce7':'#fecaca')+';padding:15px;border-radius:10px;text-align:center"><h2>'+(c.profit>=0?'FAIDA':'HASARA')+'</h2><p>Mapato: <b>'+F(c.ti)+'</b> - Matumizi: <b>'+F(c.te)+'</b> = <b>'+F(c.profit)+'</b></p><p>Mtaji: '+F(cap.total)+' | Mpesa: '+F(c.mpesaBal)+' | Cash: '+F(c.cashBal)+' | Wadai: '+F(c.debtsUnpaid)+' | Faida ya Mauzo: '+F(c.salesProfit)+' | Stock: '+F(c.stockValue)+'</p></div>';
 h+='<div class="C"><h4>WADAI</h4>'+tbl(['Jina','Tarehe Alikopa','Amount','Baki'], DB.debts.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>'; }))+'</div>';
 h+='<div class="C"><h4>STOCK</h4>'+tbl(['Bidhaa','Stock','Bei Kununua','Bei Kuuzia'], DB.stock.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+s.qty+'</td><td>'+F(s.buyPrice)+'</td><td>'+F(s.sellPrice)+'</td></tr>'; }))+'</div>';
 h+='<button class="B" onclick="printKuzaReport()">PRINT HII TAARIFA</button> <button class="P" onclick="printDebts()">PRINT WADAI</button></div>';
@@ -217,8 +220,8 @@ document.getElementById('app').innerHTML = h;
 if(p==='sales') setTimeout(function(){ showSaleInfo(); calcSale(); }, 100);
 if(p==='purchase') setTimeout(calcPurchase, 100);
 if(p==='capital') setTimeout(onCapWhere, 100);
-  }
-  function onCapWhere(){ var w = val('capWhere'); var el = document.getElementById('capHint'); var sel = document.getElementById('capKind'); if(!el || !sel) return; if(w==='Mpesa'){ el.innerText='Mpesa: Mtaji au Commission au Float'; sel.innerHTML='<option>Mtaji</option><option>Commission</option><option>Float</option>'; } if(w==='Genge'){ el.innerText='Genge: Cash ya Genge'; sel.innerHTML='<option>Mtaji</option><option>Kuongezewa</option>'; } if(w==='Kuongezewa'){ el.innerText='Kuongezewa: Mtaji wa kuongeza'; sel.innerHTML='<option>Mtaji</option><option>Kuongezewa</option><option>Float</option><option>Commission</option>'; } }
+}
+function onCapWhere(){ var w = val('capWhere'); var el = document.getElementById('capHint'); var sel = document.getElementById('capKind'); if(!el || !sel) return; if(w==='Mpesa'){ el.innerText='Mpesa: Mtaji au Commission au Float'; sel.innerHTML='<option>Mtaji</option><option>Commission</option><option>Float</option>'; } if(w==='Genge'){ el.innerText='Genge: Cash ya Genge'; sel.innerHTML='<option>Mtaji</option><option>Kuongezewa</option>'; } if(w==='Kuongezewa'){ el.innerText='Kuongezewa: Mtaji wa kuongeza'; sel.innerHTML='<option>Mtaji</option><option>Kuongezewa</option><option>Float</option><option>Commission</option>'; } }
 function addCapital(){ var where=val('capWhere'); var kind=val('capKind'); var amt=num('capAmt'); if(!where || !amt){ alert('Chagua Wapi na Kiasi'); return; } DB.capital.push({where:where,kind:kind,amt:amt,note:val('capNote'),date:today()}); if(kind==='Float' || kind==='Commission'){ DB.floatLog.push({kind:kind,amt:amt,note:val('capNote')+' - '+where,date:today()}); } save(); show('capital'); alert('Mtaji '+F(amt)+' wa '+where+' - '+kind+' umewekwa!'); }
 function addMpesaTx(){ var cust=val('mpCustomer'); var type=val('mpType'); var amt=num('mpAmt'); var comm=num('mpComm')||0; if(!cust || !amt){ alert('Weka Jina la Mteja na Kiasi'); return; } DB.mpesaTx.push({customer:cust,type:type,amt:amt,commission:comm,date:today()}); if(comm) DB.inc.push({cat:'Mpesa',desc:'Commission Mpesa - '+cust,amt:comm,from:cust,date:today()}); save(); show('mpesa'); alert('Muamala wa Mpesa umewekwa!'); }
 function addMpesaFromSales(){ var cust=val('mp2Customer'); var type=val('mp2Type'); var amt=num('mp2Amt'); var comm=num('mp2Comm')||0; if(!cust || !amt){ alert('Weka Jina na Kiasi'); return; } DB.mpesaTx.push({customer:cust,type:type,amt:amt,commission:comm,date:today()}); if(comm) DB.inc.push({cat:'Mpesa',desc:'Commission Mpesa - '+cust,amt:comm,from:cust,date:today()}); save(); show('sales'); alert('Mpesa kutoka Mauzo imewekwa!'); }
@@ -245,11 +248,11 @@ function addUser(){ var nm=val('nuName'); var u=val('nuUser').toLowerCase(); var
 function delUser(i){ if(!confirm('Mfute User huyu?')) return; DB.users.splice(i,1); save(); show('users'); }
 function doChangeInside(){ var o=val('cpOld'); var n=val('cpNew'); var n2=val('cpNew2'); if(o!==CUR.p){ alert('Password ya zamani sio sahihi'); return; } if(!n || n.length<4){ alert('Mpya angalau 4'); return; } if(n!==n2){ alert('Hazilingani'); return; } CUR.p=n; save(); alert('Password imebadilika!'); show('home'); }
 function printDebts(){ var html='<div class="doc"><h2 style="text-align:center">KUZA GENGE - WADAI</h2><p style="text-align:center">'+today()+'</p>'; html+=tbl(['Jina','Tarehe Alikopa','Amount','Baki'], DB.debts.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>'; })); html+=sigHTML()+'</div>'; printDoc(html); }
-function printKuzaReport(){ var c=calcKuza(); var cap=calcCapital(); var mp=calcMpesa(); var db=calcDebts(); var html='<div class="doc"><h2 style="text-align:center">KUZA GENGE</h2><p style="text-align:center">REPORT - '+today()+'</p><table><tr><th>MAELEZO</th><th>KIASI</th></tr><tr><td><b>Mtaji</b></td><td>'+F(cap.total)+'</td></tr><tr><td><b>Mpesa</b></td><td>'+F(mp.mpesaBal)+'</td></tr><tr><td><b>Cash</b></td><td>'+F(mp.cashBal)+'</td></tr><tr><td><b>Wadai</b></td><td>'+F(db.unpaid)+'</td></tr><tr><td><b>Mapato</b></td><td>'+F(c.ti)+'</td></tr><tr><td><b>Matumizi</b></td><td>'+F(c.te)+'</td></tr><tr><td><b>'+(c.profit>=0?'FAIDA':'HASARA')+'</b></td><td><b>'+F(c.profit)+'</b></td></tr></table>'; html+=sigHTML()+'</div>'; printDoc(html); }
+function printKuzaReport(){ var c=calcKuza(); var cap=calcCapital(); var mp=calcMpesa(); var db=calcDebts(); var html='<div class="doc"><h2 style="text-align:center">KUZA GENGE</h2><p style="text-align:center">REPORT - '+today()+'</p><img src="genge.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:8px" alt="Genge"><table><tr><th>MAELEZO</th><th>KIASI</th></tr><tr><td><b>Mtaji</b></td><td>'+F(cap.total)+'</td></tr><tr><td><b>Mpesa</b></td><td>'+F(mp.mpesaBal)+'</td></tr><tr><td><b>Cash</b></td><td>'+F(mp.cashBal)+'</td></tr><tr><td><b>Wadai</b></td><td>'+F(db.unpaid)+'</td></tr><tr><td><b>Mapato</b></td><td>'+F(c.ti)+'</td></tr><tr><td><b>Matumizi</b></td><td>'+F(c.te)+'</td></tr><tr><td><b>'+(c.profit>=0?'FAIDA':'HASARA')+'</b></td><td><b>'+F(c.profit)+'</b></td></tr></table>'; html+=sigHTML()+'</div>'; printDoc(html); }
 function downloadBackup(){ var blob=new Blob([JSON.stringify(DB)],{type:'application/json'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='KUZA-GENGE-BACKUP.json'; a.click(); }
 loadFromSupabase();
 if(localStorage.getItem('KUZA_SES')){ fungua(); }
 updateNet();
 </script>
 </body>
-</html> 
+</html>
