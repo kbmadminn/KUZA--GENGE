@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KUZA GENGE</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#16a34a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KUZA GENGE">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 body{font-family:Arial;background:#eef2ff;margin:0;padding:0}
 .C{background:#fff;padding:15px;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
@@ -24,25 +30,32 @@ table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid
 .loginBtn{background:#16a34a;color:#fff;width:100%;padding:13px;font-size:16px}
 .doc{border:2px solid #1e3a8a;padding:15px;background:#fff}.sig{margin-top:30px;display:flex;justify-content:space-between;gap:10px}.sig div{flex:1;text-align:center;border-top:1px solid #000;padding-top:5px;font-size:12px}
 #printArea{display:none}
+#installBtn{display:none;background:#facc15;color:#000;width:100%;padding:12px;margin-top:10px;font-size:16px}
 @media(max-width:750px){.layout{flex-direction:column}.sidebar{width:100%}.loginWrap{flex-direction:column}.flex{flex-direction:column}}
 @media print{body *{visibility:hidden}#printArea{display:block!important}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}}
 </style>
 </head>
 <body>
 <div id="loginBox" class="loginWrap">
-<div class="loginLeft"><h1>KUZA<br>GENGE</h1><p>Stock - Mpesa - Mtaji - Wadai - Faida</p><p style="background:rgba(255,255,255,0.2);padding:10px;border-radius:8px">Karibu kwenye Genge lako!</p></div>
+<div class="loginLeft"><h1>KUZA<br>GENGE</h1><p>Stock - Mpesa - Mtaji - Wadai - Faida</p><p style="background:rgba(255,255,255,0.2);padding:10px;border-radius:8px">Karibu kwenye Genge lako!</p><button id="installBtn" onclick="installApp()">📲 INSTALL APP - Tumia Bila Internet</button><p id="installHint" style="font-size:13px">Kwenye simu: Bonyeza ⋮ juu kulia → Add to Home Screen / Install App</p></div>
 <div class="loginRight"><h2>Karibu<br><span style="color:#16a34a">Ingia Kwenye KUZA GENGE</span></h2>
 <div id="loginForm"><label>Username</label><input id="u" placeholder="admin"><label>Password</label><input id="p" type="password" placeholder="1234"><button class="loginBtn" onclick="ingia()">INGIA</button><p id="msg" style="color:red"></p><button class="B" onclick="showForgot()" style="background:#fff;color:#2563eb;text-decoration:underline">Umesahau Password? Bonyeza Hapa</button><div style="background:#fefce8;padding:10px;border-radius:8px;margin-top:10px">Username: <b>admin</b><br>Password: <b>1234</b></div></div>
 <div id="forgotForm" style="display:none"><h3>Umesahau Password?</h3><label>Username</label><input id="fUser" placeholder="admin"><label>Password Mpya</label><input id="fPass" type="password"><label>Rudia</label><input id="fPass2" type="password"><button class="loginBtn" onclick="resetPassword()">WEKA PASSWORD MPYA</button><button class="B" onclick="showLogin()" style="background:#fff;color:#2563eb">Rudi Ku-ingia</button><p id="fMsg" style="color:red"></p></div>
 </div></div>
 <div id="main" style="display:none">
-<div class="topbar"><div><b style="font-size:20px">KUZA GENGE</b><br><small id="who"></small> | <span id="serverStatus">Imehifadhiwa</span></div><div><button class="B" onclick="show('report')" style="background:#facc15;color:#000">REPORT</button><button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">TEST SERVER</button><button class="B" onclick="downloadBackup()">BACKUP</button><button class="R" onclick="toka()">LOG OUT</button></div></div>
-<div class="layout"><div class="sidebar"><h3>MENU</h3><div id="sideMenu"></div></div><div class="main"><div id="app"></div><div id="printArea"></div></div></div>
+<div class="topbar"><div><b style="font-size:20px">KUZA GENGE</b><br><small id="who"></small> | <span id="serverStatus">Imehifadhiwa</span> | <span id="netStatus">🌐 Online</span></div><div><button class="B" onclick="show('report')" style="background:#facc15;color:#000">REPORT</button><button class="B" onclick="testServer()" style="background:#f59e0b;color:#000">TEST SERVER</button><button class="B" onclick="downloadBackup()">BACKUP</button><button class="R" onclick="toka()">LOG OUT</button></div></div>
+<div class="layout"><div class="sidebar"><h3>MENU</h3><div id="sideMenu"></div><button id="installBtn2" onclick="installApp()" style="display:none;background:#facc15;color:#000;width:100%;margin-top:10px">📲 INSTALL APP</button></div><div class="main"><div id="app"></div><div id="printArea"></div></div></div>
 </div>
 <script>
 var SUPABASE_URL = 'https://pcydlhcayeipvwlfkuwg.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_L_x4fzUP165-VFlvZkAREw_KJ7a5LJ3';
-function testServer(){ alert('Server inafanya kazi - Data inahifadhiwa kwenye simu / computer'); document.getElementById('serverStatus').innerText = 'Server Sawa'; }
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; var b1 = document.getElementById('installBtn'); var b2 = document.getElementById('installBtn2'); if(b1) b1.style.display = 'block'; if(b2) b2.style.display = 'block'; });
+function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(r){ deferredPrompt = null; }); } else { alert('Kwenye simu: Bonyeza ⋮ juu kulia → Add to Home Screen / Install App. Kwenye iPhone: Share → Add to Home Screen'); } }
+if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').then(function(){ console.log('App imehifadhiwa offline'); }).catch(function(){ }); }); }
+function updateNet(){ var el = document.getElementById('netStatus'); if(!el) return; el.innerText = navigator.onLine ? '🌐 Online' : '📴 Offline - Inafanya kazi'; }
+window.addEventListener('online', function(){ updateNet(); syncToSupabase(); });
+window.addEventListener('offline', function(){ updateNet(); });
 var DB = null;
 try{ DB = JSON.parse(localStorage.getItem('KUZA_GENGE_V1') || '{}'); }catch(e){ DB = {}; }
 if(!DB.inc) DB.inc = [];
@@ -58,7 +71,38 @@ if(!DB.incCats) DB.incCats = ['Mauzo','Mtaji','Donation','Mpesa'];
 if(!DB.expCats) DB.expCats = ['Ununuzi wa Bidhaa','Usafiri','Kodi ya Duka','Mishahara','Nyingine'];
 if(!DB.users) DB.users = [{u:'admin',p:'1234',role:'Admin',name:'Admin'}];
 var CUR = null;
-function save(){ try{ localStorage.setItem('KUZA_GENGE_V1', JSON.stringify(DB)); }catch(e){} try{ document.getElementById('serverStatus').innerText = 'Imehifadhiwa'; }catch(e){} }
+function save(){
+try{ localStorage.setItem('KUZA_GENGE_V1', JSON.stringify(DB)); }catch(e){}
+try{ document.getElementById('serverStatus').innerText = 'Imehifadhiwa - Inatuma Server...'; }catch(e){}
+setTimeout(function(){ syncToSupabase(); }, 500);
+}
+async function syncToSupabase(){
+if(!navigator.onLine) return;
+try{
+var r = await fetch(SUPABASE_URL + '/rest/v1/app_data?id=eq.1', { method: 'PATCH', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ data: DB }) });
+if(!r.ok){
+var txt = await r.text();
+if(r.status === 404 || txt.includes('0 rows')){
+await fetch(SUPABASE_URL + '/rest/v1/app_data', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify({ id: 1, data: DB }) });
+}
+}
+try{ document.getElementById('serverStatus').innerText = 'Imehifadhiwa Server'; }catch(e){}
+}catch(e){ console.log('Offline, itatuma baadaye'); }
+}
+async function loadFromSupabase(){
+if(!navigator.onLine) return;
+try{
+var r = await fetch(SUPABASE_URL + '/rest/v1/app_data?id=eq.1&select=data', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+if(!r.ok) return;
+var j = await r.json();
+if(j[0] && j[0].data && j[0].data.users){
+var cloudLen = JSON.stringify(j[0].data).length;
+var localLen = localStorage.getItem('KUZA_GENGE_V1') ? localStorage.getItem('KUZA_GENGE_V1').length : 0;
+if(cloudLen > localLen){ DB = j[0].data; localStorage.setItem('KUZA_GENGE_V1', JSON.stringify(DB)); if(localStorage.getItem('KUZA_SES')) fungua(); }
+}
+}catch(e){}
+}
+function testServer(){ syncToSupabase(); alert('Inajaribu kutuma Server... Kama una internet, data imetumwa.'); }
 function F(n){ return Number(n || 0).toLocaleString('en-US'); }
 function esc(s){ return String(s || '').replace(/</g,'&lt;'); }
 function today(){ var d = new Date(); var mm = String(d.getMonth()+1).padStart(2,'0'); var dd = String(d.getDate()).padStart(2,'0'); return d.getFullYear()+'-'+mm+'-'+dd; }
@@ -68,12 +112,12 @@ function tbl(h, rows){ var s = '<table><tr>'; h.forEach(function(x){ s += '<th>'
 function printDoc(html){ var pa = document.getElementById('printArea'); pa.innerHTML = html; pa.style.display = 'block'; setTimeout(function(){ window.print(); setTimeout(function(){ pa.innerHTML=''; pa.style.display='none'; }, 500); }, 100); }
 function sigHTML(){ return '<div class="sig"><div>Muuza<br>Sahihi / Tarehe</div><div>Mhasibu<br>Sahihi / Tarehe</div><div>Meneja<br>Sahihi / Tarehe</div></div>'; }
 function ingia(){ var u = val('u').toLowerCase(); var p = val('p'); var f = null; DB.users.forEach(function(x){ if(x.u.toLowerCase()===u && x.p===p) f = x; }); if(f){ CUR = f; localStorage.setItem('KUZA_SES', f.u); fungua(); } else { document.getElementById('msg').innerText = 'Sio sahihi! admin / 1234'; } }
-function fungua(){ var un = localStorage.getItem('KUZA_SES') || 'admin'; CUR = DB.users[0]; DB.users.forEach(function(x){ if(x.u===un) CUR = x; }); document.getElementById('loginBox').style.display = 'none'; document.getElementById('main').style.display = 'block'; document.getElementById('who').innerText = CUR.name + ' (' + CUR.role + ')'; renderMenu(); show('home'); }
+function fungua(){ var un = localStorage.getItem('KUZA_SES') || 'admin'; CUR = DB.users[0]; DB.users.forEach(function(x){ if(x.u===un) CUR = x; }); document.getElementById('loginBox').style.display = 'none'; document.getElementById('main').style.display = 'block'; document.getElementById('who').innerText = CUR.name + ' (' + CUR.role + ')'; updateNet(); renderMenu(); show('home'); }
 function toka(){ localStorage.removeItem('KUZA_SES'); location.reload(); }
 function showForgot(){ document.getElementById('loginForm').style.display = 'none'; document.getElementById('forgotForm').style.display = 'block'; }
 function showLogin(){ document.getElementById('forgotForm').style.display = 'none'; document.getElementById('loginForm').style.display = 'block'; }
 function resetPassword(){ var u = val('fUser').toLowerCase(); var np = val('fPass'); var np2 = val('fPass2'); var f = null; DB.users.forEach(function(x){ if(x.u.toLowerCase()===u) f = x; }); if(!f){ document.getElementById('fMsg').innerText = 'Username hayupo!'; return; } if(!np || np.length < 4){ document.getElementById('fMsg').innerText = 'Mpya angalau 4'; return; } if(np !== np2){ document.getElementById('fMsg').innerText = 'Hazilingani!'; return; } f.p = np; save(); document.getElementById('fMsg').style.color = 'green'; document.getElementById('fMsg').innerText = 'Imebadilika!'; setTimeout(function(){ showLogin(); }, 800); }
-  function renderMenu(){
+function renderMenu(){
 var unpaid = 0;
 DB.debts.forEach(function(d){ if(d.status !== 'Amelipa') unpaid += Number(d.amt) - Number(d.paid || 0); });
 var h = '';
@@ -110,9 +154,9 @@ h+='</div><button class="G" onclick="show(\'capital\')">WEKA MTAJI</button> <but
 if(db.unpaid>0){ h+='<div class="C" style="background:#fee2e2"><h4>Wadai - Hawajalipa '+F(db.unpaid)+'</h4>'+tbl(['Jina','Tarehe Alikopa','Amount','Baki'], DB.debts.filter(function(d){return d.status!=='Amelipa';}).map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>'; }))+'</div>'; }
 if(low.length){ h+='<div class="C" style="background:#fef9c3"><h4>Stock Imepungua</h4>'+tbl(['Bidhaa','Zilizo Baki'], low.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+s.qty+'</td></tr>'; }))+'</div>'; }
 h+='<div class="C"><h4>Stock</h4>'+tbl(['Bidhaa','Stock','Bei Kununua','Bei Kuuzia','Faida / Moja'], DB.stock.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+s.qty+'</td><td>'+F(s.buyPrice)+'</td><td>'+F(s.sellPrice)+'</td><td>'+F(Number(s.sellPrice)-Number(s.buyPrice))+'</td></tr>'; }))+'</div>';
-  }
-  if(p==='capital'){
-h+='<div class="C"><h3>MTAJI - Opening Stock</h3><p>Mtaji: Mpesa | Genge | Kuongezewa. Mpesa inauliza Mtaji au Commission. Float inauliza Float au Commission.</p><div class="flex"><div class="C" style="background:#eff6ff"><b>Mpesa Mtaji</b><br>'+F(cap.mpesaCap)+'</div><div class="C" style="background:#dcfce7"><b>Genge</b><br>'+F(cap.gengeCap)+'</div><div class="C" style="background:#fef9c3"><b>Kuongezewa</b><br>'+F(cap.addCap)+'</div><div class="C"><b>Float</b><br>'+F(cap.floatCap)+'</div><div class="C"><b>Jumla</b><br>'+F(cap.total)+'</div></div></div>';
+}
+if(p==='capital'){
+h+='<div class="C"><h3>MTAJI - Opening Stock</h3><div class="flex"><div class="C" style="background:#eff6ff"><b>Mpesa Mtaji</b><br>'+F(cap.mpesaCap)+'</div><div class="C" style="background:#dcfce7"><b>Genge</b><br>'+F(cap.gengeCap)+'</div><div class="C" style="background:#fef9c3"><b>Kuongezewa</b><br>'+F(cap.addCap)+'</div><div class="C"><b>Float</b><br>'+F(cap.floatCap)+'</div><div class="C"><b>Jumla</b><br>'+F(cap.total)+'</div></div></div>';
 h+='<div class="C"><h4>Weka Mtaji Mpya</h4><label>1. Mtaji wa Wapi?</label><select id="capWhere" onchange="onCapWhere()"><option>Mpesa</option><option>Genge</option><option>Kuongezewa</option></select><label>2. Aina gani?</label><select id="capKind"><option>Mtaji</option><option>Commission</option><option>Float</option></select><p id="capHint" style="color:#16a34a">Mpesa: Mtaji au Commission au Float</p><label>3. Kiasi</label><input id="capAmt" type="number" placeholder="200000"><label>4. Maelezo</label><input id="capNote" placeholder="Mtaji wa kuanzia"><button class="G" onclick="addCapital()">WEKA MTAJI</button></div>';
 h+='<div class="C"><h4>Historia ya Mtaji</h4>'+tbl(['Tarehe','Wapi','Aina','Kiasi','Maelezo'], DB.capital.map(function(x){ return '<tr><td>'+x.date+'</td><td>'+esc(x.where)+'</td><td>'+esc(x.kind)+'</td><td>'+F(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>'; }))+'</div>';
 }
@@ -137,8 +181,8 @@ h+='<div class="C"><h4>Stock Yote</h4>'+tbl(['Bidhaa','Stock','Bei Kununua','Bei
 if(p==='purchase'){
 h+='<div class="C"><h3>MANUNUZI</h3><label>Chagua Bidhaa</label><select id="puName">'+DB.stock.map(function(s){ return '<option>'+esc(s.name)+'</option>'; }).join('')+'</select><label>Idadi</label><input id="puQty" type="number" placeholder="10" oninput="calcPurchase()"><div id="puCalc" style="font-weight:bold;color:#16a34a"></div><label>Umenunua Kwa Nani?</label><input id="puFrom" placeholder="Muuzaji wa Jumla"><button class="G" onclick="doPurchase()">WEKA MANUNUZI</button></div>';
 h+='<div class="C"><h4>Historia ya Manunuzi</h4>'+tbl(['Tarehe','Bidhaa','Idadi','Jumla'], DB.purchases.map(function(x){ return '<tr><td>'+x.date+'</td><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+F(x.total)+'</td></tr>'; }))+'</div>';
-  }
-  if(p==='sales'){
+}
+ if(p==='sales'){
 h+='<div class="C"><h3>MAUZO - Bidhaa + Mpesa</h3></div>';
 h+='<div class="flex"><div class="C"><h4>Uza Bidhaa</h4><label>Chagua Bidhaa</label><select id="saName" onchange="showSaleInfo()">'+DB.stock.map(function(s){ return '<option>'+esc(s.name)+'</option>'; }).join('')+'</select><div id="saInfo" style="font-weight:bold"></div><label>Idadi</label><input id="saQty" type="number" placeholder="2" oninput="calcSale()"><div id="saCalc" style="font-weight:bold;color:#16a34a"></div><label>Mteja</label><input id="saCustomer" placeholder="Juma"><label>Amelipa au Mkopo?</label><select id="saMode"><option value="cash">Cash - Amelipa Sasa</option><option value="debt">Mkopo - Tunamudai</option></select><button class="G" onclick="doSale()">WEKA MAUZO</button></div>';
 h+='<div class="C"><h4>Mpesa Kwenye Mauzo</h4><label>Jina</label><input id="mp2Customer" placeholder="Neema"><label>Aina</label><select id="mp2Type"><option>Kutoa</option><option>Kuweka</option></select><label>Kiasi</label><input id="mp2Amt" type="number" placeholder="50000"><label>Commission</label><input id="mp2Comm" type="number" placeholder="500"><button class="B" onclick="addMpesaFromSales()">WEKA MPESA KUTOKA MAUZO</button></div></div>';
@@ -191,7 +235,7 @@ function doPurchase(){ var name=val('puName'); var qty=num('puQty'); if(!name ||
 function showSaleInfo(){ var name=val('saName'); var s=findStock(name); var el=document.getElementById('saInfo'); if(!el || !s) return; el.innerText=name+' - Stock: '+s.qty+' | Bei Kuuzia: '+F(s.sellPrice); }
 function calcSale(){ var name=val('saName'); var qty=num('saQty'); var s=findStock(name); var el=document.getElementById('saCalc'); if(!el || !s) return; var total=qty*Number(s.sellPrice); var profit=qty*(Number(s.sellPrice)-Number(s.buyPrice)); el.innerText='Utauza '+qty+' x '+F(s.sellPrice)+' = '+F(total)+' | Faida '+F(profit); }
 function doSale(){ var name=val('saName'); var qty=num('saQty'); var mode=val('saMode'); if(!name || !qty){ alert('Chagua Bidhaa na Idadi'); return; } var s=findStock(name); if(!s){ alert('Bidhaa haipo'); return; } if(qty > Number(s.qty)){ alert('Stock haitoshi! Stock ni '+s.qty); return; } var total=qty*Number(s.sellPrice); var profit=qty*(Number(s.sellPrice)-Number(s.buyPrice)); s.qty=Number(s.qty)-qty; DB.sales.push({name:name,qty:qty,sellPrice:Number(s.sellPrice),buyPrice:Number(s.buyPrice),total:total,profit:profit,customer:val('saCustomer'),mode:mode,date:today()}); if(mode==='debt'){ DB.debts.push({name:val('saCustomer')||'Mteja',borrowDate:today(),amt:total,paid:0,dueDate:today(),note:'Mkopo - '+name+' x '+qty,phone:'',status:'Hajalipa',date:today()}); save(); show('sales'); alert('Mauzo ya Mkopo! '+val('saCustomer')+' amewekwa kwenye WADAI - '+F(total)); } else { DB.inc.push({cat:name,desc:'Mauzo: '+name+' x '+qty,amt:total,from:val('saCustomer'),date:today()}); save(); show('sales'); alert('Mauzo yamewekwa! Stock '+s.qty+', Mapato '+F(total)+', Faida '+F(profit)); } }
-function addInc(){ var cat=val('iCat'); var amt=num('iAmt'); if(!cat || !amt){ alert('Chagua Chanzo na Kiasi'); return; } DB.inc.push({cat:cat,desc:val('iDesc'),amt:amt,from:val('iFrom'),date:today()}); save(); show('inc'); alert('Mapato yamewekwa!'); }
+ function addInc(){ var cat=val('iCat'); var amt=num('iAmt'); if(!cat || !amt){ alert('Chagua Chanzo na Kiasi'); return; } DB.inc.push({cat:cat,desc:val('iDesc'),amt:amt,from:val('iFrom'),date:today()}); save(); show('inc'); alert('Mapato yamewekwa!'); }
 function addExp(){ var cat=val('eCat'); var amt=num('eAmt'); if(!cat || !amt){ alert('Chagua Class na Kiasi'); return; } DB.exp.push({cat:cat,desc:val('eDesc'),amt:amt,to:val('eTo'),date:today()}); save(); show('exp'); alert('Matumizi yamewekwa!'); }
 function addIncCat(){ var n=val('newIncCat'); if(!n){ alert('Andika Class'); return; } if(DB.incCats.indexOf(n)!==-1){ alert('Ipo tayari'); return; } DB.incCats.push(n); save(); show('cats'); }
 function delIncCat(i){ if(!confirm('Mfute Class hii?')) return; DB.incCats.splice(i,1); save(); show('cats'); }
@@ -203,7 +247,9 @@ function doChangeInside(){ var o=val('cpOld'); var n=val('cpNew'); var n2=val('c
 function printDebts(){ var html='<div class="doc"><h2 style="text-align:center">KUZA GENGE - WADAI</h2><p style="text-align:center">'+today()+'</p>'; html+=tbl(['Jina','Tarehe Alikopa','Amount','Baki'], DB.debts.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>'; })); html+=sigHTML()+'</div>'; printDoc(html); }
 function printKuzaReport(){ var c=calcKuza(); var cap=calcCapital(); var mp=calcMpesa(); var db=calcDebts(); var html='<div class="doc"><h2 style="text-align:center">KUZA GENGE</h2><p style="text-align:center">REPORT - '+today()+'</p><table><tr><th>MAELEZO</th><th>KIASI</th></tr><tr><td><b>Mtaji</b></td><td>'+F(cap.total)+'</td></tr><tr><td><b>Mpesa</b></td><td>'+F(mp.mpesaBal)+'</td></tr><tr><td><b>Cash</b></td><td>'+F(mp.cashBal)+'</td></tr><tr><td><b>Wadai</b></td><td>'+F(db.unpaid)+'</td></tr><tr><td><b>Mapato</b></td><td>'+F(c.ti)+'</td></tr><tr><td><b>Matumizi</b></td><td>'+F(c.te)+'</td></tr><tr><td><b>'+(c.profit>=0?'FAIDA':'HASARA')+'</b></td><td><b>'+F(c.profit)+'</b></td></tr></table>'; html+=sigHTML()+'</div>'; printDoc(html); }
 function downloadBackup(){ var blob=new Blob([JSON.stringify(DB)],{type:'application/json'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='KUZA-GENGE-BACKUP.json'; a.click(); }
+loadFromSupabase();
 if(localStorage.getItem('KUZA_SES')){ fungua(); }
+updateNet();
 </script>
 </body>
-</html>
+</html> 
