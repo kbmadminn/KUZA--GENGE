@@ -1,20 +1,27 @@
 <!DOCTYPE html>
 <html>
-  <style>
-/* FIX - Kuzuia kujirudia kwenye simu */
+<style>
+/* FIX - Simu na Computer zote */
 body{ background: #eef2ff !important; background-image: none !important; background-attachment: scroll !important; }
 .C{ background: #fff !important; opacity: 1 !important; }
-.layout{ flex-direction: column !important; }
-.sidebar{ width: 100% !important; min-width: 100% !important; position: relative !important; top: 0 !important; }
-.main{ width: 100% !important; }
 .banner{ display: none !important; }
-.loginWrap{ background-image: none !important; background: #1e3a8a !important; }
-.loginLeft{ background: #1e3a8a !important; }
-#app{ background: #fff; border-radius: 10px; }
 img[src="genge.jpg"]{ display: none !important; }
+.loginWrap{ background-image: none !important; background: #1e3a8a !important; }
+
+/* Computer - Menu kushoto, Content kulia */
+@media(min-width: 751px){
+.layout{ flex-direction: row !important; align-items: flex-start !important; }
+.sidebar{ width: 230px !important; min-width: 230px !important; position: relative !important; }
+.main{ flex: 1 !important; }
+}
+
+/* Simu - Menu juu, Content chini */
+@media(max-width: 750px){
+.layout{ flex-direction: column !important; }
+.sidebar{ width: 100% !important; min-width: 100% !important; }
+}
 </style>
 </head>
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KUZA GENGE</title>
