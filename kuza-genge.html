@@ -32,10 +32,10 @@ th, td { border: 1px solid #ddd; padding: 8px; font-size: 14px; text-align: left
 </style>
 </head>
 <body>
-  <div id="loginBox" class="loginWrap">
+<div id="loginBox" class="loginWrap">
 <div class="loginLeft">
 <h1>KUZA<br>GENGE</h1>
-<p>🛒 MFUMO WA KUUZA - Mauzo, Mtaji, Donation</p>
+<p>🛒 MFUMO WA KUUZA - Stock, Mauzo, Faida</p>
 <p>Mapato • Matumizi • Faida / Hasara</p>
 <p style="background:rgba(255,255,255,0.25);padding:10px;border-radius:8px">Karibu kwenye Genge lako - Uza, Weka Mapato, Angalia Faida!</p>
 <img src="genge.jpg" style="width:100%;max-width:420px;border-radius:12px;margin-top:15px;border:3px solid #fff" alt="Genge">
@@ -109,12 +109,15 @@ var j = await r.json();
 return j[0] ? j[0].data : null;
 }
 async function testServer(){
-try{ await supaUpsert(); document.getElementById('serverStatus').innerText = '✅ Server Imeshika'; alert('✅ SERVER IMESHIKA! - KUUZA-GENGE'); }
-catch(e){ document.getElementById('serverStatus').innerText = '❌ Server Haijashika'; alert('❌ SERVER HAIJASHIKA: ' + e.message + '\nAngalia: Umewaka SQL ya app_data? RLS umeizima?'); }
+try{ await supaUpsert(); document.getElementById('serverStatus').innerText = '✅ Server Imeshika'; alert('✅ SERVER IMESHIKA!'); }
+catch(e){ alert('❌ SERVER HAIJASHIKA: ' + e.message); }
 }
-  var DB = JSON.parse(localStorage.getItem('KUZA_GENGE_V1') || '{}');
+var DB = JSON.parse(localStorage.getItem('KUZA_GENGE_V1') || '{}');
 if(!DB.inc) DB.inc = [];
 if(!DB.exp) DB.exp = [];
+if(!DB.stock) DB.stock = [];
+if(!DB.sales) DB.sales = [];
+if(!DB.purchases) DB.purchases = [];
 if(!DB.incCats) DB.incCats = ['Mauzo', 'Mtaji', 'Donation', 'Mpesa', 'Mchele', 'Biscuit', 'Mafuta'];
 if(!DB.expCats) DB.expCats = ['Ununuzi wa Bidhaa', 'Usafiri', 'Kodi ya Duka', 'Mishahara', 'Vifungashio', 'Nyingine'];
 if(!DB.users) DB.users = [{u:'admin', p:'1234', role:'Admin', name:'Admin'}];
@@ -127,7 +130,7 @@ saveTimer = setTimeout(async function(){ try{ await supaUpsert(); document.getEl
 async function loadFromCloud(){
 try{
 var cl = await supaSelect();
-if(cl && cl.users){ DB = cl; localStorage.setItem('KUZA_GENGE_V1', JSON.stringify(DB)); document.getElementById('serverStatus').innerText = '✅ Imetoka Server'; }
+if(cl && cl.users){ DB = cl; localStorage.setItem('KUZA_GENGE_V1', JSON.stringify(DB)); }
 }catch(e){ console.log('Load fail', e.message); }
 if(localStorage.getItem('KUZA_SES')) fungua();
 }
@@ -185,14 +188,18 @@ if(!np || np.length < 4){ document.getElementById('fMsg').innerText = 'Mpya anga
 if(np !== np2){ document.getElementById('fMsg').innerText = 'Hazilingani!'; return; }
 f.p = np; save();
 document.getElementById('fMsg').style.color = 'green';
-document.getElementById('fMsg').innerText = '✅ Imebadilika! Ingia na mpya.';
+document.getElementById('fMsg').innerText = '✅ Imebadilika!';
 setTimeout(function(){ showLogin(); }, 1000);
 }
 function renderMenu(){
+var low = DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty || 5); }).length;
 var h = '';
 h += '<button class="sbtn" onclick="show(\'home\')">🏠 Home</button>';
-h += '<button class="sbtn" onclick="show(\'inc\')">➕ Mapato</button>';
-h += '<button class="sbtn" onclick="show(\'exp\')">➖ Matumizi</button>';
+h += '<button class="sbtn" onclick="show(\'stock\')">📦 Stock - Bidhaa Zilizo Baki ' + (low ? '(' + low + ' zimepungua!)' : '') + '</button>';
+h += '<button class="sbtn" onclick="show(\'purchase\')">🛒 Manunuzi - Nunua Stock</button>';
+h += '<button class="sbtn" onclick="show(\'sales\')">💰 Mauzo - Uza, Stock Inapungua</button>';
+h += '<button class="sbtn" onclick="show(\'inc\')">➕ Mapato Mengine</button>';
+h += '<button class="sbtn" onclick="show(\'exp\')">➖ Matumizi Mengine</button>';
 h += '<button class="sbtn" onclick="show(\'cats\')">🏷️ Class za Mapato / Matumizi</button>';
 h += '<button class="sbtn" onclick="show(\'report\')">📋 Report - Faida / Hasara</button>';
 h += '<button class="sbtn" onclick="show(\'users\')">👥 Users</button>';
@@ -200,91 +207,210 @@ h += '<button class="sbtn" onclick="show(\'changepass\')">🔐 Badilisha Passwor
 document.getElementById('sideMenu').innerHTML = h;
 }
 function calcKuza(){
-var ti = 0, te = 0;
+var ti = 0, te = 0, salesRev = 0, salesCost = 0, salesProfit = 0;
 DB.inc.forEach(function(x){ ti += Number(x.amt); });
 DB.exp.forEach(function(x){ te += Number(x.amt); });
-return { ti: ti, te: te, profit: ti - te };
+(DB.sales || []).forEach(function(s){ salesRev += Number(s.total); salesCost += Number(s.qty) * Number(s.buyPrice); salesProfit += Number(s.profit); });
+var stockValue = 0;
+(DB.stock || []).forEach(function(s){ stockValue += Number(s.qty) * Number(s.buyPrice); });
+return { ti: ti, te: te, profit: ti - te, salesRev: salesRev, salesCost: salesCost, salesProfit: salesProfit, stockValue: stockValue };
 }
-  function show(p){
+function show(p){
 var h = '', c = calcKuza();
 if(p === 'home'){
+var low = DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty || 5); });
 h = '<img src="genge.jpg" class="banner" alt="Genge langu">';
 h += '<div class="C"><h3>🏠 KUZA GENGE - DASHBOARD</h3><p>Karibu <b>' + esc(CUR.name) + '</b></p>';
 h += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
-h += '<div class="C" style="flex:1;background:#dcfce7"><b>MAPATO YOTE</b><br><b style="font-size:22px">' + F(c.ti) + '</b></div>';
-h += '<div class="C" style="flex:1;background:#fecaca"><b>MATUMIZI YOTE</b><br><b style="font-size:22px">' + F(c.te) + '</b></div>';
-h += '<div class="C" style="flex:1;background:' + (c.profit >= 0 ? '#dcfce7' : '#fecaca') + '"><b>' + (c.profit >= 0 ? '✅ FAIDA' : '🔴 HASARA') + '</b><br><b style="font-size:22px">' + F(c.profit) + '</b></div>';
+h += '<div class="C" style="flex:1;background:#dcfce7"><b>MAPATO YOTE</b><br><b style="font-size:20px">' + F(c.ti) + '</b></div>';
+h += '<div class="C" style="flex:1;background:#fecaca"><b>MATUMIZI YOTE</b><br><b style="font-size:20px">' + F(c.te) + '</b></div>';
+h += '<div class="C" style="flex:1;background:' + (c.profit >= 0 ? '#dcfce7' : '#fecaca') + '"><b>' + (c.profit >= 0 ? '✅ FAIDA' : '🔴 HASARA') + '</b><br><b style="font-size:20px">' + F(c.profit) + '</b></div>';
 h += '</div>';
-h += '<p>Mapato: ' + F(c.ti) + ' - Matumizi: ' + F(c.te) + ' = <b>' + (c.profit >= 0 ? 'FAIDA ' : 'HASARA ') + F(c.profit) + '</b></p>';
-h += '<button class="G" onclick="show(\'inc\')">➕ WEKA MAPATO</button> <button class="R" onclick="show(\'exp\')">➖ WEKA MATUMIZI</button> <button class="B" onclick="show(\'report\')">📋 REPORT + PRINT</button></div>';
-h += '<div class="C"><h4>Mapato kwa Chanzo</h4>' + tbl(['Chanzo / Class', 'Jumla'], DB.incCats.map(function(cat){
-var sum = 0; DB.inc.forEach(function(x){ if(x.cat === cat) sum += Number(x.amt); });
-return '<tr><td>' + esc(cat) + '</td><td>' + F(sum) + '</td></tr>';
+h += '<p><b>Faida ya Mauzo tu:</b> ' + F(c.salesProfit) + ' | <b>Thamani ya Stock:</b> ' + F(c.stockValue) + '</p>';
+h += '<button class="G" onclick="show(\'purchase\')">🛒 NUNUA STOCK</button> <button class="B" onclick="show(\'sales\')">💰 UZA</button> <button class="B" onclick="show(\'report\')">📋 REPORT</button></div>';
+if(low.length){
+h += '<div class="C" style="background:#fef9c3;border:2px solid #f59e0b"><h4>⚠️ Vitu Vimepungua - Vinahitaji Kununuliwa</h4>' + tbl(['Bidhaa', 'Zilizo Baki', 'Kiwango cha Chini', 'Nunua'], low.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td><b>' + s.qty + '</b></td><td>' + (s.minQty || 5) + '</td><td><button class="G" onclick="show(\'purchase\')">🛒 NUNUA</button></td></tr>'; })) + '</div>';
+}
+h += '<div class="C"><h4>📦 Stock - Muhtasari</h4>' + tbl(['Bidhaa', 'Stock', 'Bei Kununua', 'Bei Kuuzia', 'Faida / Kimoja'], DB.stock.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td><td>' + F(s.buyPrice) + '</td><td>' + F(s.sellPrice) + '</td><td>' + F(Number(s.sellPrice) - Number(s.buyPrice)) + '</td></tr>'; })) + '</div>';
+}
+if(p === 'stock'){
+h = '<div class="C"><h3>📦 STOCK - Bidhaa Zilizo Baki</h3><p>Stock inaongezeka ukinunua, inapungua ukiuza.</p></div>';
+h += '<div class="C"><h4>➕ Ongeza Bidhaa Mpya Kwenye Stock</h4>';
+h += '<label>Jina la Bidhaa</label><input id="stName" placeholder="Mf: Soda, Mchele, Biscuit, Mafuta">';
+h += '<label>Idadi - Stock ya Kwanza</label><input id="stQty" type="number" placeholder="Mf: 10">';
+h += '<label>Bei ya Kununulia - Kwa Moja</label><input id="stBuy" type="number" placeholder="Mf: 1500">';
+h += '<label>Bei ya Kuuzia - Kwa Moja</label><input id="stSell" type="number" placeholder="Mf: 2000">';
+h += '<label>Kiwango cha Chini - Ukifika hapa ukumbushe kununua</label><input id="stMin" type="number" value="5" placeholder="5">';
+h += '<button class="G" onclick="addStock()">➕ WEKA STOCK</button></div>';
+h += '<div class="C"><h4>Stock Yote</h4>' + tbl(['Bidhaa', 'Stock', 'Bei Kununua', 'Bei Kuuzia', 'Faida / Moja', 'Thamani', 'Hali', 'Badilisha Bei', 'X'], DB.stock.map(function(s, i){
+var hali = Number(s.qty) <= 0 ? '🔴 IMEISHA' : (Number(s.qty) <= Number(s.minQty || 5) ? '🟡 IMEPUNGUA - NUNUA' : '🟢 IPO');
+return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + s.qty + '</td><td>' + F(s.buyPrice) + '</td><td>' + F(s.sellPrice) + '</td><td>' + F(Number(s.sellPrice) - Number(s.buyPrice)) + '</td><td>' + F(Number(s.qty) * Number(s.buyPrice)) + '</td><td>' + hali + '</td><td><button class="B" onclick="editStockPrice(' + i + ')">✏️</button></td><td><button class="R" onclick="delStock(' + i + ')">X</button></td></tr>';
 })) + '</div>';
 }
-if(p === 'inc'){
-h = '<div class="C"><h3>➕ MAPATO - Ingia Kulingana na Chanzo</h3>';
-h += '<label>1. Chagua Chanzo / Class ya Mapato</label><select id="iCat">' + DB.incCats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select>';
-h += '<label>2. Maelezo - Uliuza nini?</label><input id="iDesc" placeholder="Mf: Mchele kilo 10, Mpesa, Donation">';
+if(p === 'purchase'){
+h = '<div class="C"><h3>🛒 MANUNUZI - Nunua Bidhaa, Stock Inaongezeka</h3><p>Mfano: Soda 10 - Stock inaongezeka 10, Matumizi yanaongezeka Bei ya Kununulia x 10.</p></div>';
+h += '<div class="C"><h4>🛒 Nunua Bidhaa Iliyopo</h4>';
+h += '<label>Chagua Bidhaa</label><select id="puName">' + DB.stock.map(function(s){ return '<option>' + esc(s.name) + '</option>'; }).join('') + '</select>';
+h += '<label>Idadi Uliyonunua</label><input id="puQty" type="number" placeholder="Mf: 10" oninput="calcPurchase()">';
+h += '<div id="puCalc" style="font-weight:bold;color:#16a34a"></div>';
+h += '<label>Umenunua Kwa Nani?</label><input id="puFrom" placeholder="Mf: Muuzaji wa Jumla">';
+h += '<button class="G" onclick="doPurchase()">🛒 WEKA MANUNUZI - Stock Itaongezeka</button></div>';
+h += '<div class="C"><h4>Historia ya Manunuzi</h4>' + tbl(['Tarehe', 'Bidhaa', 'Idadi', 'Bei Kununua', 'Jumla Gharama'], (DB.purchases || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.buyPrice) + '</td><td>' + F(x.total) + '</td></tr>'; })) + '</div>';
+h += '<div class="C" style="background:#fef9c3"><h4>⚠️ List ya Vitu Vinavyohitaji Kununuliwa</h4>';
+var low = DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty || 5); });
+if(!low.length) h += '<p>✅ Hakuna kilichopungua. Stock iko sawa.</p>';
+else h += tbl(['Bidhaa', 'Zilizo Baki', 'Kiwango', 'Pendekezo - Nunua'], low.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td><td>' + (s.minQty || 5) + '</td><td>Nunua angalau ' + (Number(s.minQty || 5) * 2 - Number(s.qty)) + '</td></tr>'; }));
+h += '</div>';
+}
+if(p === 'sales'){
+h = '<div class="C"><h3>💰 MAUZO - Uza, Stock Inapungua, Mapato Yanaongezeka</h3><p>Mfano: Ukiuza Soda 2, Stock 10 → 8, Mapato + (Bei Kuuzia x 2), Faida = (Bei Kuuzia - Bei Kununulia) x 2.</p></div>';
+h += '<div class="C"><h4>💰 Uza Sasa</h4>';
+h += '<label>Chagua Bidhaa</label><select id="saName" onchange="showSaleInfo()">' + DB.stock.map(function(s){ return '<option>' + esc(s.name) + '</option>'; }).join('') + '</select>';
+h += '<div id="saInfo" style="font-weight:bold"></div>';
+h += '<label>Idadi Uliyouza</label><input id="saQty" type="number" placeholder="Mf: 2" oninput="calcSale()">';
+h += '<div id="saCalc" style="font-weight:bold;color:#16a34a"></div>';
+h += '<label>Mteja</label><input id="saCustomer" placeholder="Mf: Juma, Mteja wa kawaida">';
+h += '<button class="G" onclick="doSale()">💰 WEKA MAUZO - Stock Itapungua</button></div>';
+h += '<div class="C"><h4>Historia ya Mauzo + Faida</h4>' + tbl(['Tarehe', 'Bidhaa', 'Idadi', 'Bei Kuuzia', 'Jumla Mauzo', 'Gharama', 'Faida'], (DB.sales || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.sellPrice) + '</td><td>' + F(x.total) + '</td><td>' + F(Number(x.qty) * Number(x.buyPrice)) + '</td><td><b>' + F(x.profit) + '</b></td></tr>'; })) + '</div>';
+  }
+  if(p === 'inc'){
+h = '<div class="C"><h3>➕ MAPATO MENGINE - Sio ya Mauzo</h3><p>Mauzo ya Stock yanaingia yenyewe. Hapa ni Mtaji, Donation, Mpesa, n.k</p>';
+h += '<label>1. Chagua Chanzo</label><select id="iCat">' + DB.incCats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select>';
+h += '<label>2. Maelezo</label><input id="iDesc" placeholder="Mf: Mtaji, Donation">';
 h += '<label>3. Kiasi</label><input id="iAmt" type="number" placeholder="Mf: 50000">';
-h += '<label>4. Nani Amekupa / Mteja</label><input id="iFrom" placeholder="Mf: Juma">';
+h += '<label>4. Nani Amekupa</label><input id="iFrom" placeholder="Mf: Juma">';
 h += '<button class="G" onclick="addInc()">➕ WEKA MAPATO</button></div>';
-h += '<div class="C"><h4>Mapato Yote</h4>' + tbl(['Tarehe', 'Chanzo', 'Maelezo', 'Kutoka', 'Kiasi', 'X'], DB.inc.map(function(x, i){ return '<tr><td>' + x.date + '</td><td>' + esc(x.cat) + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.from) + '</td><td>' + F(x.amt) + '</td><td><button class="R" onclick="delInc(' + i + ')">X</button></td></tr>'; })) + '</div>';
+h += '<div class="C">' + tbl(['Tarehe', 'Chanzo', 'Maelezo', 'Kiasi'], DB.inc.map(function(x, i){ return '<tr><td>' + x.date + '</td><td>' + esc(x.cat) + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '</div>';
 }
 if(p === 'exp'){
-h = '<div class="C"><h3>➖ MATUMIZI</h3>';
-h += '<label>1. Chagua Class ya Matumizi</label><select id="eCat">' + DB.expCats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select>';
-h += '<label>2. Maelezo - Umetumia kwa nini?</label><input id="eDesc" placeholder="Mf: Kununua Mchele, Usafiri, Kodi">';
+h = '<div class="C"><h3>➖ MATUMIZI MENGINE</h3><p>Manunuzi ya Stock yanaingia yenyewe kama Matumizi. Hapa ni Usafiri, Kodi, n.k</p>';
+h += '<label>1. Chagua Class</label><select id="eCat">' + DB.expCats.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select>';
+h += '<label>2. Maelezo</label><input id="eDesc" placeholder="Mf: Usafiri, Kodi">';
 h += '<label>3. Kiasi</label><input id="eAmt" type="number" placeholder="Mf: 30000">';
-h += '<label>4. Amelipwa Nani?</label><input id="eTo" placeholder="Mf: Muuzaji wa Mchele">';
+h += '<label>4. Amelipwa Nani?</label><input id="eTo" placeholder="Mf: Daladala">';
 h += '<button class="R" onclick="addExp()">➖ WEKA MATUMIZI</button></div>';
-h += '<div class="C"><h4>Matumizi Yote</h4>' + tbl(['Tarehe', 'Class', 'Maelezo', 'Kwa', 'Kiasi', 'X'], DB.exp.map(function(x, i){ return '<tr><td>' + x.date + '</td><td>' + esc(x.cat) + '</td><td>' + esc(x.desc) + '</td><td>' + esc(x.to) + '</td><td>' + F(x.amt) + '</td><td><button class="R" onclick="delExp(' + i + ')">X</button></td></tr>'; })) + '</div>';
+h += '<div class="C">' + tbl(['Tarehe', 'Class', 'Maelezo', 'Kiasi'], DB.exp.map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.cat) + '</td><td>' + esc(x.desc) + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '</div>';
 }
 if(p === 'cats'){
-h = '<div class="C"><h3>🏷️ Class za Vyanzo - User Anaweza Kuongeza</h3><p>Mpesa, Mchele, Biscuit, Mafuta, n.k</p></div>';
-h += '<div class="flex"><div class="C"><h4>➕ Class za MAPATO</h4><input id="newIncCat" placeholder="Mf: Mpesa, Mchele, Biscuit, Mafuta"><button class="G" onclick="addIncCat()">➕ ONGEZA CLASS YA MAPATO</button>';
-h += tbl(['Class ya Mapato', 'X'], DB.incCats.map(function(cat, i){ return '<tr><td>' + esc(cat) + '</td><td><button class="R" onclick="delIncCat(' + i + ')">X</button></td></tr>'; })) + '</div>';
-h += '<div class="C"><h4>➖ Class za MATUMIZI</h4><input id="newExpCat" placeholder="Mf: Mafuta ya Gari, Umeme"><button class="R" onclick="addExpCat()">➕ ONGEZA CLASS YA MATUMIZI</button>';
-h += tbl(['Class ya Matumizi', 'X'], DB.expCats.map(function(cat, i){ return '<tr><td>' + esc(cat) + '</td><td><button class="R" onclick="delExpCat(' + i + ')">X</button></td></tr>'; })) + '</div></div>';
+h = '<div class="C"><h3>🏷️ Class za Vyanzo</h3></div>';
+h += '<div class="flex"><div class="C"><h4>➕ Class za MAPATO</h4><input id="newIncCat" placeholder="Mf: Mpesa, Mchele"><button class="G" onclick="addIncCat()">➕ ONGEZA</button>';
+h += tbl(['Class', 'X'], DB.incCats.map(function(cat, i){ return '<tr><td>' + esc(cat) + '</td><td><button class="R" onclick="delIncCat(' + i + ')">X</button></td></tr>'; })) + '</div>';
+h += '<div class="C"><h4>➖ Class za MATUMIZI</h4><input id="newExpCat" placeholder="Mf: Umeme"><button class="R" onclick="addExpCat()">➕ ONGEZA</button>';
+h += tbl(['Class', 'X'], DB.expCats.map(function(cat, i){ return '<tr><td>' + esc(cat) + '</td><td><button class="R" onclick="delExpCat(' + i + ')">X</button></td></tr>'; })) + '</div></div>';
 }
 if(p === 'users'){
 h = '<div class="C"><h3>👥 USERS</h3><input id="nuName" placeholder="Jina Kamili"><input id="nuUser" placeholder="Username"><input id="nuPass" placeholder="Password"><select id="nuRole"><option>Muuza</option><option>Mhasibu</option><option>Admin</option></select><button class="G" onclick="addUser()">➕ ONGEZA USER</button></div>';
 h += '<div class="C">' + tbl(['Jina', 'Username', 'Role', 'X'], DB.users.map(function(x, i){ return '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.u) + '</td><td>' + x.role + '</td><td>' + (x.u === 'admin' ? '' : '<button class="R" onclick="delUser(' + i + ')">X</button>') + '</td></tr>'; })) + '</div>';
 }
 if(p === 'changepass'){
-h = '<div class="C"><h3>🔐 Badilisha Password - Ukiwa Ndani</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangeInside()">✅ BADILISHA</button></div>';
+h = '<div class="C"><h3>🔐 Badilisha Password</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangeInside()">✅ BADILISHA</button></div>';
 }
 if(p === 'report'){
-var byCatInc = DB.incCats.map(function(cat){ var s = 0; DB.inc.forEach(function(x){ if(x.cat === cat) s += Number(x.amt); }); return { cat: cat, amt: s }; }).filter(function(x){ return x.amt > 0; });
-var byCatExp = DB.expCats.map(function(cat){ var s = 0; DB.exp.forEach(function(x){ if(x.cat === cat) s += Number(x.amt); }); return { cat: cat, amt: s }; }).filter(function(x){ return x.amt > 0; });
-h = '<div class="C"><h3>📋 REPORT - KUZA GENGE</h3>';
+var c2 = calcKuza();
+h = '<div class="C"><h3>📋 REPORT - KUZA GENGE - Faida Kama Kihasibu</h3>';
 h += '<img src="genge.jpg" class="banner" alt="Genge">';
-h += '<div style="background:' + (c.profit >= 0 ? '#dcfce7' : '#fecaca') + ';padding:15px;border-radius:10px;text-align:center"><h2>' + (c.profit >= 0 ? '✅ UMEPATA FAIDA' : '🔴 UMEPATA HASARA') + '</h2><p>Mapato: <b>' + F(c.ti) + '</b> - Matumizi: <b>' + F(c.te) + '</b> = <b style="font-size:22px">' + F(c.profit) + '</b></p></div>';
-h += '<div class="flex"><div class="C"><h4>➕ MAPATO kwa Chanzo</h4>' + tbl(['Chanzo', 'Kiasi'], byCatInc.map(function(x){ return '<tr><td>' + esc(x.cat) + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '<p><b>Jumla: ' + F(c.ti) + '</b></p></div>';
-h += '<div class="C"><h4>➖ MATUMIZI kwa Class</h4>' + tbl(['Class', 'Kiasi'], byCatExp.map(function(x){ return '<tr><td>' + esc(x.cat) + '</td><td>' + F(x.amt) + '</td></tr>'; })) + '<p><b>Jumla: ' + F(c.te) + '</b></p></div></div>';
+h += '<div style="background:' + (c2.profit >= 0 ? '#dcfce7' : '#fecaca') + ';padding:15px;border-radius:10px;text-align:center"><h2>' + (c2.profit >= 0 ? '✅ UMEPATA FAIDA' : '🔴 UMEPATA HASARA') + '</h2><p>Mapato Yote: <b>' + F(c2.ti) + '</b> - Matumizi Yote: <b>' + F(c2.te) + '</b> = <b style="font-size:22px">' + F(c2.profit) + '</b></p><p>Faida ya Mauzo tu: <b>' + F(c2.salesProfit) + '</b> | Mauzo: ' + F(c2.salesRev) + ' | Gharama ya Mauzo: ' + F(c2.salesCost) + ' | Stock Iliyobaki Thamani: ' + F(c2.stockValue) + '</p></div>';
+h += '<div class="flex"><div class="C"><h4>📦 STOCK</h4>' + tbl(['Bidhaa', 'Stock', 'Bei Kununua', 'Bei Kuuzia', 'Faida / Moja'], DB.stock.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td><td>' + F(s.buyPrice) + '</td><td>' + F(s.sellPrice) + '</td><td>' + F(Number(s.sellPrice) - Number(s.buyPrice)) + '</td></tr>'; })) + '</div>';
+h += '<div class="C"><h4>💰 MAUZO</h4>' + tbl(['Bidhaa', 'Idadi', 'Mauzo', 'Faida'], (DB.sales || []).map(function(x){ return '<tr><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.total) + '</td><td>' + F(x.profit) + '</td></tr>'; })) + '</div></div>';
+h += '<div class="C"><h4>🛒 MANUNUZI</h4>' + tbl(['Tarehe', 'Bidhaa', 'Idadi', 'Jumla'], (DB.purchases || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.total) + '</td></tr>'; })) + '</div>';
+h += '<div class="C"><h4>⚠️ Vinavyohitaji Kununuliwa</h4>';
+var low2 = DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty || 5); });
+if(!low2.length) h += '<p>✅ Hakuna</p>';
+else h += tbl(['Bidhaa', 'Zilizo Baki', 'Kiwango'], low2.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td><td>' + (s.minQty || 5) + '</td></tr>'; }));
+h += '</div>';
 h += '<button class="B" onclick="printKuzaReport()">🖨 PRINT HII TAARIFA</button></div>';
 }
 document.getElementById('app').innerHTML = h;
+if(p === 'sales') setTimeout(function(){ showSaleInfo(); calcSale(); }, 200);
+if(p === 'purchase') setTimeout(calcPurchase, 200);
+                                                                                                         }
+  function findStock(name){
+var f = null;
+DB.stock.forEach(function(s){ if(s.name === name) f = s; });
+return f;
 }
-  function addInc(){
+function addStock(){
+var name = val('stName'), qty = num('stQty'), buy = num('stBuy'), sell = num('stSell'), min = num('stMin') || 5;
+if(!name || !qty || !buy || !sell){ alert('Jaza Jina, Idadi, Bei Kununua, Bei Kuuzia'); return; }
+var ex = findStock(name);
+if(ex){ ex.qty = Number(ex.qty) + qty; ex.buyPrice = buy; ex.sellPrice = sell; ex.minQty = min; }
+else DB.stock.push({ name: name, qty: qty, buyPrice: buy, sellPrice: sell, minQty: min });
+save(); show('stock'); alert('Stock ya ' + name + ' imewekwa! Faida / moja = ' + F(sell - buy));
+}
+function delStock(i){ if(!confirm('Mfute Stock hii?')) return; DB.stock.splice(i, 1); save(); show('stock'); }
+function editStockPrice(i){
+var s = DB.stock[i];
+var nb = prompt('Bei Mpya ya Kununulia kwa ' + s.name, s.buyPrice);
+if(nb === null) return;
+var ns = prompt('Bei Mpya ya Kuuzia kwa ' + s.name, s.sellPrice);
+if(ns === null) return;
+s.buyPrice = Number(nb); s.sellPrice = Number(ns); save(); show('stock');
+}
+function calcPurchase(){
+var name = val('puName'), qty = num('puQty');
+var s = findStock(name);
+var el = document.getElementById('puCalc');
+if(!el || !s) return;
+el.innerText = 'Utakununua ' + name + ' ' + qty + ' x ' + F(s.buyPrice) + ' = Gharama ' + F(qty * Number(s.buyPrice)) + ' | Stock itakuwa ' + (Number(s.qty) + qty);
+}
+function doPurchase(){
+var name = val('puName'), qty = num('puQty');
+if(!name || !qty){ alert('Chagua Bidhaa na Idadi'); return; }
+var s = findStock(name);
+if(!s){ alert('Bidhaa haipo kwenye Stock, ongeza kwanza'); return; }
+var total = qty * Number(s.buyPrice);
+s.qty = Number(s.qty) + qty;
+if(!DB.purchases) DB.purchases = [];
+DB.purchases.push({ name: name, qty: qty, buyPrice: Number(s.buyPrice), total: total, from: val('puFrom'), date: today() });
+DB.exp.push({ cat: 'Ununuzi wa Bidhaa', desc: 'Manunuzi: ' + name + ' x ' + qty, amt: total, to: val('puFrom'), date: today() });
+save(); show('purchase'); alert('Manunuzi yamewekwa! Stock ya ' + name + ' sasa ni ' + s.qty + ', Gharama ' + F(total));
+}
+function showSaleInfo(){
+var name = val('saName'), s = findStock(name);
+var el = document.getElementById('saInfo');
+if(!el || !s) return;
+el.innerText = name + ' - Stock: ' + s.qty + ' | Bei Kuuzia: ' + F(s.sellPrice) + ' | Bei Kununua: ' + F(s.buyPrice) + ' | Faida / moja: ' + F(Number(s.sellPrice) - Number(s.buyPrice));
+}
+function calcSale(){
+var name = val('saName'), qty = num('saQty');
+var s = findStock(name);
+var el = document.getElementById('saCalc');
+if(!el || !s) return;
+var total = qty * Number(s.sellPrice);
+var profit = qty * (Number(s.sellPrice) - Number(s.buyPrice));
+el.innerText = 'Utauza ' + qty + ' x ' + F(s.sellPrice) + ' = Mapato ' + F(total) + ' | Faida ' + F(profit) + ' | Stock itabaki ' + (Number(s.qty) - qty);
+}
+function doSale(){
+var name = val('saName'), qty = num('saQty');
+if(!name || !qty){ alert('Chagua Bidhaa na Idadi'); return; }
+var s = findStock(name);
+if(!s){ alert('Bidhaa haipo'); return; }
+if(qty > Number(s.qty)){ alert('Stock haitoshi! Stock ya ' + name + ' ni ' + s.qty + ' tu'); return; }
+var total = qty * Number(s.sellPrice);
+var profit = qty * (Number(s.sellPrice) - Number(s.buyPrice));
+s.qty = Number(s.qty) - qty;
+if(!DB.sales) DB.sales = [];
+DB.sales.push({ name: name, qty: qty, sellPrice: Number(s.sellPrice), buyPrice: Number(s.buyPrice), total: total, profit: profit, customer: val('saCustomer'), date: today() });
+DB.inc.push({ cat: 'Mauzo', desc: 'Mauzo: ' + name + ' x ' + qty + ' kwa ' + val('saCustomer'), amt: total, from: val('saCustomer'), date: today() });
+save(); show('sales'); alert('Mauzo yamewekwa! Stock ya ' + name + ' sasa ' + s.qty + ', Mapato ' + F(total) + ', Faida ' + F(profit));
+}
+function addInc(){
 var cat = val('iCat'), amt = num('iAmt');
 if(!cat || !amt){ alert('Chagua Chanzo na Kiasi'); return; }
 DB.inc.push({ cat: cat, desc: val('iDesc'), amt: amt, from: val('iFrom'), date: today() });
-save(); show('inc'); alert('Mapato ' + F(amt) + ' ya ' + cat + ' yamewekwa!');
+save(); show('inc');
 }
 function addExp(){
 var cat = val('eCat'), amt = num('eAmt');
 if(!cat || !amt){ alert('Chagua Class na Kiasi'); return; }
 DB.exp.push({ cat: cat, desc: val('eDesc'), amt: amt, to: val('eTo'), date: today() });
-save(); show('exp'); alert('Matumizi ' + F(amt) + ' yamewekwa!');
-}
-function delInc(i){ if(!confirm('Mfute?')) return; DB.inc.splice(i, 1); save(); show('inc'); }
-function delExp(i){ if(!confirm('Mfute?')) return; DB.exp.splice(i, 1); save(); show('exp'); }
-function addIncCat(){
+save(); show('exp');
+  }
+  function addIncCat(){
 var n = val('newIncCat');
-if(!n){ alert('Andika Class - Mf: Mpesa, Mchele, Biscuit, Mafuta'); return; }
+if(!n){ alert('Andika Class'); return; }
 if(DB.incCats.indexOf(n) !== -1){ alert('Ipo tayari'); return; }
-DB.incCats.push(n); save(); show('cats'); alert('Class "' + n + '" imeongezwa!');
+DB.incCats.push(n); save(); show('cats');
 }
 function delIncCat(i){ if(!confirm('Mfute?')) return; DB.incCats.splice(i, 1); save(); show('cats'); }
 function addExpCat(){
@@ -309,21 +435,25 @@ CUR.p = n; save(); alert('Imebadilika!'); show('home');
 }
 function printKuzaReport(){
 var c = calcKuza();
-var html = '<div class="doc"><h2 style="text-align:center">KUZA GENGE</h2><p style="text-align:center">REPORT YA MAPATO NA MATUMIZI - ' + today() + '</p>';
+var html = '<div class="doc"><h2 style="text-align:center">KUZA GENGE</h2><p style="text-align:center">REPORT YA MAPATO, MATUMIZI, STOCK NA FAIDA - ' + today() + '</p>';
 html += '<img src="genge.jpg" style="width:100%;height:160px;object-fit:cover;border-radius:8px" alt="Genge">';
 html += '<table><tr><th>MAELEZO</th><th>KIASI</th></tr>';
-html += '<tr><td><b>Jumla Mapato</b></td><td>' + F(c.ti) + '</td></tr>';
-html += '<tr><td><b>Jumla Matumizi</b></td><td>' + F(c.te) + '</td></tr>';
-html += '<tr><td><b>' + (c.profit >= 0 ? 'FAIDA' : 'HASARA') + '</b></td><td><b>' + F(c.profit) + '</b></td></tr></table>';
-html += '<h4>Mapato kwa Chanzo</h4>' + tbl(['Chanzo', 'Kiasi'], DB.incCats.map(function(cat){ var s = 0; DB.inc.forEach(function(x){ if(x.cat === cat) s += Number(x.amt); }); return '<tr><td>' + esc(cat) + '</td><td>' + F(s) + '</td></tr>'; }));
-html += '<h4>Matumizi kwa Class</h4>' + tbl(['Class', 'Kiasi'], DB.expCats.map(function(cat){ var s = 0; DB.exp.forEach(function(x){ if(x.cat === cat) s += Number(x.amt); }); return '<tr><td>' + esc(cat) + '</td><td>' + F(s) + '</td></tr>'; }));
+html += '<tr><td><b>Jumla Mapato (pamoja na Mauzo)</b></td><td>' + F(c.ti) + '</td></tr>';
+html += '<tr><td><b>Jumla Matumizi (pamoja na Manunuzi)</b></td><td>' + F(c.te) + '</td></tr>';
+html += '<tr><td><b>Faida ya Mauzo tu</b></td><td>' + F(c.salesProfit) + '</td></tr>';
+html += '<tr><td><b>' + (c.profit >= 0 ? 'FAIDA' : 'HASARA') + ' YOTE</b></td><td><b>' + F(c.profit) + '</b></td></tr>';
+html += '<tr><td><b>Thamani ya Stock Iliyobaki</b></td><td>' + F(c.stockValue) + '</td></tr></table>';
+html += '<h4>STOCK</h4>' + tbl(['Bidhaa', 'Stock', 'Bei Kununua', 'Bei Kuuzia', 'Faida / Moja'], DB.stock.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td><td>' + F(s.buyPrice) + '</td><td>' + F(s.sellPrice) + '</td><td>' + F(Number(s.sellPrice) - Number(s.buyPrice)) + '</td></tr>'; }));
+html += '<h4>MAUZO</h4>' + tbl(['Tarehe', 'Bidhaa', 'Idadi', 'Mauzo', 'Faida'], (DB.sales || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.total) + '</td><td>' + F(x.profit) + '</td></tr>'; }));
+html += '<h4>MANUNUZI</h4>' + tbl(['Tarehe', 'Bidhaa', 'Idadi', 'Jumla'], (DB.purchases || []).map(function(x){ return '<tr><td>' + x.date + '</td><td>' + esc(x.name) + '</td><td>' + x.qty + '</td><td>' + F(x.total) + '</td></tr>'; }));
+html += '<h4>VINAVYOHITAJI KUNUNULIWA</h4>' + tbl(['Bidhaa', 'Zilizo Baki'], DB.stock.filter(function(s){ return Number(s.qty) <= Number(s.minQty || 5); }).map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + s.qty + '</td></tr>'; }));
 html += sigHTML() + '</div>';
 printDoc(html);
 }
 function downloadBackup(){
 var blob = new Blob([JSON.stringify(DB)], { type: 'application/json' });
 var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'KUZA-GENGE-BACKUP.json'; a.click();
-}
+  }
   loadFromCloud();
 if(localStorage.getItem('KUZA_SES')) fungua();
 </script>
