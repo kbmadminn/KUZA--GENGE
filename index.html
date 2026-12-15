@@ -134,5 +134,55 @@ function printBuyList(){var list=getBuyList();if(!list.length){alert('Hakuna kil
 loadFromSupabase();
 if(localStorage.getItem('KUZA_SES')){fungua();}
 updateNet();
+<script>
+// ===== FIX 1,2,3,4 - YOTE KWA MARA MOJA =====
+(function(){
+  // FIX 1: Futa admin / 1234 zilizojiandika - Muuza ajiandikie mwenyewe
+  var u=document.getElementById('u'); if(u){u.value=''; u.removeAttribute('value'); u.setAttribute('autocomplete','off'); u.setAttribute('placeholder','Andika Username yako');}
+  var p=document.getElementById('p'); if(p){p.value=''; p.removeAttribute('value'); p.setAttribute('autocomplete','new-password'); p.setAttribute('placeholder','Andika Password yako');}
+  var sc=document.getElementById('shopCode'); if(sc){sc.value=''; sc.setAttribute('placeholder','Mf: GENGE1');}
+
+  // FIX 2: Ficha Toka na Weka App ukiwa NJE, onyesha ukiwa NDANI
+  function fixTop(){
+    var logged = !!localStorage.getItem('KUZA_SES');
+    var isInApp = document.getElementById('main').style.display==='block';
+    document.querySelectorAll('.top button').forEach(function(b){
+      if(b.innerText.indexOf('Toka')>=0){ b.style.display = isInApp ? 'block' : 'none'; }
+      if(b.innerText.indexOf('Weka App')>=0){ b.style.display='none'; } // Toka kwenye juu kabisa - haifai
+    });
+    // FIX 4: Kama ni App yenyewe (standalone) au tayari imeshapakiwa, usimwambie apakue tena
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    var b2=document.getElementById('installBtn2');
+    if(b2){ if(isStandalone){ b2.style.display='none'; } else { b2.innerText='📲 Weka Kwenye Home Screen'; b2.onclick=function(){ alert('Bonyeza ⋮ juu kulia → Add to Home Screen → Add. Baada ya hapo itakuwa App kabisa, hutahitaji kuipakua tena.'); }; } }
+    var who=document.getElementById('who'); if(who && !isInApp) who.innerText='';
+  }
+  setTimeout(fixTop,300);
+  setInterval(fixTop,1000);
+  var _fungua2 = fungua;
+  fungua = function(){ _fungua2(); setTimeout(fixTop,100); };
+  var _toka2 = toka;
+  toka = function(){ localStorage.removeItem('KUZA_SES'); location.reload(); };
+
+  // FIX 3: Rudisha Button zote zilizokuwa hazifanyi kazi - Mapato, Matumizi, Class, Users, Report, Badilisha Password
+  var _showOld = show;
+  show = function(p){
+    if(p==='inc'||p==='exp'||p==='cats'||p==='users'||p==='changepass'||p==='report'){
+      var h=''; var c=calcKuza(); var cap=calcCapital(); var mp=calcMpesa(); var db=calcDebts();
+      if(p==='inc'){h+='<div class="C"><h3>MAPATO MENGINE</h3><label>Chanzo</label><select id="iCat">'+DB.incCats.map(function(cat){return '<option>'+esc(cat)+'</option>';}).join('')+'</select><label>Maelezo</label><input id="iDesc" placeholder="Mtaji, Donation"><label>Kiasi</label><input id="iAmt" type="number" placeholder="50000"><label>Nani Amekupa</label><input id="iFrom" placeholder="Juma"><button class="G" onclick="addInc()">WEKA MAPATO</button></div><div class="C">'+tbl(['Tarehe','Chanzo','Maelezo','Kiasi'],DB.inc.map(function(x){return '<tr><td>'+x.date+'</td><td>'+esc(x.cat)+'</td><td>'+esc(x.desc)+'</td><td>'+F(x.amt)+'</td></tr>';}))+'</div>';}
+      if(p==='exp'){h+='<div class="C"><h3>MATUMIZI MENGINE</h3><label>Class</label><select id="eCat">'+DB.expCats.map(function(cat){return '<option>'+esc(cat)+'</option>';}).join('')+'</select><label>Maelezo</label><input id="eDesc" placeholder="Usafiri"><label>Kiasi</label><input id="eAmt" type="number" placeholder="30000"><label>Kwa Nani</label><input id="eTo" placeholder="Daladala"><button class="R" onclick="addExp()">WEKA MATUMIZI</button></div><div class="C">'+tbl(['Tarehe','Class','Maelezo','Kiasi'],DB.exp.map(function(x){return '<tr><td>'+x.date+'</td><td>'+esc(x.cat)+'</td><td>'+esc(x.desc)+'</td><td>'+F(x.amt)+'</td></tr>';}))+'</div>';}
+      if(p==='cats'){h+='<div class="C"><h3>Class za Mapato</h3><input id="newIncCat" placeholder="Mf: Mpesa"><button class="G" onclick="addIncCat()">ONGEZA</button>'+tbl(['Class','X'],DB.incCats.map(function(cat,i){return '<tr><td>'+esc(cat)+'</td><td><button class="R" onclick="delIncCat('+i+')">X</button></td></tr>';}))+'</div><div class="C"><h3>Class za Matumizi</h3><input id="newExpCat" placeholder="Mf: Umeme"><button class="R" onclick="addExpCat()">ONGEZA</button>'+tbl(['Class','X'],DB.expCats.map(function(cat,i){return '<tr><td>'+esc(cat)+'</td><td><button class="R" onclick="delExpCat('+i+')">X</button></td></tr>';}))+'</div>';}
+      if(p==='users'){h+='<div class="C"><h3>USERS</h3><label>Jina Kamili</label><input id="nuName" placeholder="Jina Kamili"><label>Username</label><input id="nuUser" placeholder="Username"><label>Password</label><input id="nuPass" placeholder="Password"><label>Role</label><select id="nuRole"><option>Muuza</option><option>Mhasibu</option><option>Admin</option></select><button class="G" onclick="addUser()">ONGEZA USER</button></div><div class="C">'+tbl(['Jina','Username','Role','X'],DB.users.map(function(x,i){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.u)+'</td><td>'+x.role+'</td><td>'+(x.u==='admin'?'':'<button class="R" onclick="delUser('+i+')">X</button>')+'</td></tr>';}))+'</div>';}
+      if(p==='changepass'){h+='<div class="C"><h3>Badilisha Password</h3><label>Zamani</label><input id="cpOld" type="password"><label>Mpya</label><input id="cpNew" type="password"><label>Rudia</label><input id="cpNew2" type="password"><button class="G" onclick="doChangeInside()">BADILISHA</button></div>';}
+      if(p==='report'){h+='<div class="C"><h3>REPORT - '+SHOP_ID+'</h3><img src="./genge.jpg" class="banner"><div style="background:'+(c.profit>=0?'#dcfce7':'#fecaca')+';padding:15px;border-radius:10px;text-align:center"><h2>'+(c.profit>=0?'FAIDA':'HASARA')+'</h2><p>Mapato: <b>'+F(c.ti)+'</b> - Matumizi: <b>'+F(c.te)+'</b> = <b>'+F(c.profit)+'</b></p><p>Mtaji: '+F(cap.total)+' | Mpesa: '+F(mp.mpesaBal)+' | Cash: '+F(mp.cashBal)+' | Wadai: '+F(db.unpaid)+' | Faida ya Mauzo: '+F(c.salesProfit)+'</p></div><div class="C"><h4>WADAI</h4>'+tbl(['Jina','Tarehe','Amount','Baki'],DB.debts.map(function(d){return '<tr><td>'+esc(d.name)+'</td><td>'+d.borrowDate+'</td><td>'+F(d.amt)+'</td><td>'+F(Number(d.amt)-Number(d.paid||0))+'</td></tr>';}))+'</div><div class="C"><h4>STOCK</h4>'+tbl(['Bidhaa','Zilizo Baki','Kununua','Kuuza'],DB.stock.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+(s.name==='Mafuta'?(Number(s.qty)/1000)+' Lita':s.qty)+'</td><td>'+F(s.buyPrice)+'</td><td>'+F(s.sellPrice)+'</td></tr>';}))+'</div><button class="B" onclick="printKuzaReport()">PRINT REPORT</button> <button class="B" onclick="printDebts()">PRINT WADAI</button></div>';}
+      document.getElementById('app').innerHTML=h; return;
+    }
+    _showOld(p);
+  };
+
+  // FIX: Kama User ameshakaa ndani (auto-login), usimrudishe kwenye login yenye Toka
+  if(localStorage.getItem('KUZA_SES')){
+    setTimeout(function(){ var lb=document.getElementById('loginBox'); if(lb) lb.style.display='none'; },200);
+  }
+})();
 </script>
 </body></html>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
