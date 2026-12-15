@@ -175,7 +175,7 @@ function calcKuza(){
  'Pipi':{buy:'Pakti',per:50,units:[{l:'Pipi 1',ml:1,p:100},{l:'Pipi 5',ml:5,p:500}]}
 };
 function getPreset(n){ return PRESETS[n] || {buy:'Box',per:10,units:[{l:'Kipande 1',ml:1,p:500}]}; }
-function findStock(n){ var f=null; STORE.stock.forEach(function(s){ if(s.name===n) f=s; }); return f; }
+function findStock(n){ var f=null; STORE.stock.forEach(function(s){ if(s.name.toLowerCase()===String(n||'').toLowerCase()) f=s; }); return f; }
 function getBuyList(){
   var list=[];
   STORE.stock.forEach(function(s){
@@ -217,8 +217,16 @@ function show(p){
     h+='<div class="C"><h4>Stock</h4>'+tbl(['Bidhaa','Zilizo Baki','Kununua / 1','Kuuza'], STORE.stock.map(function(s){ return '<tr><td>'+esc(s.name)+'</td><td>'+(s.name==='Mafuta'?(Number(s.qty)/1000)+' Lita':s.qty)+'</td><td>'+F(Math.round(Number(s.buyPer||s.buyPrice)))+'</td><td>'+F(s.sellPrice)+'</td></tr>'; } ))+'</div>';
   }
   if(p==='capital'){
-    h+='<div class="C"><h3>MTAJI - Jumla: '+F(cap)+'</h3><label>Kiasi</label><input id="capAmt" type="number" placeholder="200000"><label>Maelezo</label><input id="capNote" placeholder="Mtaji wa kuanzia"><button class="G" type="button" onclick="addCapital()">WEKA MTAJI</button></div>';
-    h+='<div class="C">'+tbl(['Tarehe','Kiasi','Maelezo'], STORE.capital.map(function(x){ return '<tr><td>'+x.date+'</td><td>'+F(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>'; } ))+'</div>';
+    var capMpesa=0, capGenge=0, capSabuni=0, capNy=0;
+    STORE.capital.forEach(function(x){ if(x.type==='Mpesa') capMpesa+=Number(x.amt); if(x.type==='Genge') capGenge+=Number(x.amt); if(x.type==='Sabuni') capSabuni+=Number(x.amt); if(x.type==='Nyingine') capNy+=Number(x.amt); });
+    h+='<div class="C"><h3>MTAJI - Jumla: '+F(cap)+'</h3>';
+    h+='<div class="flex"><div class="C" style="background:#eff6ff"><b>MTAJI MPESA</b><br><b>'+F(capMpesa)+'</b></div><div class="C" style="background:#dcfce7"><b>MTAJI GENGE</b><br><b>'+F(capGenge)+'</b></div><div class="C" style="background:#fef9c3"><b>MTAJI SABUNI</b><br><b>'+F(capSabuni)+'</b></div><div class="C" style="background:#f1f5f9"><b>NYINGINE</b><br><b>'+F(capNy)+'</b></div></div>';
+    h+='<label>Mtaji Gani? - Chagua</label><select id="capType" onchange="onCapType()"><option>Mpesa</option><option>Genge</option><option>Sabuni</option><option>Nyingine</option></select>';
+    h+='<div id="mpesaKindBox" style="display:block"><label>Huu Ni Mtaji au Commission?</label><select id="capKind"><option value="Mtaji">Mtaji - Pesa ya Kuanzia / Kuongeza</option><option value="Commission">Commission - Faida ya Mpesa</option></select></div>';
+    h+='<label>Kiasi Cha Kuongezea</label><input id="capAmt" type="number" placeholder="200000">';
+    h+='<label>Maelezo - Umetoa Wapi? / Kwa Nini?</label><input id="capNote" placeholder="Mf: Nimeongeza mtaji wa Mpesa kutoka mfukoni">';
+    h+='<button class="G" type="button" onclick="addCapital()">WEKA MTAJI</button></div>';
+    h+='<div class="C">'+tbl(['Tarehe','Mtaji Gani','Kiasi','Maelezo'], STORE.capital.map(function(x){ return '<tr><td>'+x.date+'</td><td><b>'+esc(x.type||'Nyingine')+'</b></td><td>'+F(x.amt)+'</td><td>'+esc(x.note)+'</td></tr>'; } ))+'</div>';
   }
   if(p==='mpesa'){
     h+='<div class="C"><h3>MPESA - Bal: '+F(mp.mpesaBal)+' | Cash: '+F(mp.cashBal)+' | Commission: '+F(mp.comm)+'</h3>';
@@ -232,7 +240,7 @@ function show(p){
     h+='<label>Kila Kifungashio Kina Vipande Vingapi?</label><input id="gPerPack" type="number" placeholder="48" oninput="gengeCalc()">';
     h+='<label>Bei za Kuuza</label><div id="gSellUnits"></div><div id="gCalc" style="font-weight:bold;background:#dcfce7;padding:10px;border-radius:8px;margin:10px 0"></div>';
     h+='<button class="G" type="button" onclick="addStock()">WEKA STOCK YA GENGE</button></div>';
-    h+='<div class="C">'+tbl(['Bidhaa','Zilizo Baki','Kununua / 1','Bei za Kuuza','X'], STORE.stock.map(function(s,i){ var sells=(s.sellUnits||[]).map(function(u){ return u.l+'='+F(u.p); }).join('<br>'); return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+(s.name==='Mafuta'?(Number(s.qty)/1000)+' Lita':s.qty)+'</td><td>'+F(Math.round(Number(s.buyPer||s.buyPrice)))+'</td><td><small>'+sells+'</small></td><td><button class="R" type="button" onclick="delStock('+i+')">X</button></td></tr>'; } ))+'</div>';
+    h+='<div class="C"><p style="font-size:13px;color:#475569">Kama bidhaa ipo tayari, haitaundwa upya - ita-BOOST ile ile iliyopo.</p>'+tbl(['Bidhaa','Zilizo Baki','Kununua / 1','Bei za Kuuza','X'], STORE.stock.map(function(s,i){ var sells=(s.sellUnits||[]).map(function(u){ return u.l+'='+F(u.p); }).join('<br>'); return '<tr><td><b>'+esc(s.name)+'</b></td><td>'+(s.name==='Mafuta'?(Number(s.qty)/1000)+' Lita':s.qty)+'</td><td>'+F(Math.round(Number(s.buyPer||s.buyPrice)))+'</td><td><small>'+sells+'</small></td><td><button class="R" type="button" onclick="delStock('+i+')">X</button></td></tr>'; } ))+'</div>';
   }
   if(p==='sales'){
     h+='<div class="C"><h3>💰 MAUZO - GENGE</h3><label>Chagua Bidhaa</label><select id="saleProduct" onchange="onProductChange()">'+STORE.stock.map(function(s){ return '<option>'+esc(s.name)+'</option>'; }).join('')+'</select><div id="saleInfo2" style="font-weight:bold"></div>';
@@ -271,7 +279,7 @@ function show(p){
   document.getElementById('app').innerHTML = h;
   if(p==='stock') setTimeout(presetFill,100);
   if(p==='sales') setTimeout(onProductChange,100);
- }
+}
  function gengeCalc(){
   var el=document.getElementById('gCalc'); if(!el) return;
   var total=num('gBuyTotal'); var packs=num('gPacks')||1; var per=num('gPerPack')||1;
@@ -291,10 +299,18 @@ function addStock(){
   var pr=getPreset(name); var units=[];
   for(var i=0;i<pr.units.length;i++){ var l=val('suL'+i); var pp=num('suP'+i); if(l&&pp) units.push({l:l, ml:pr.units[i].ml, p:pp}); }
   if(!units.length) units=pr.units;
-  var pcs=packs*per; var buyPer=totalBuy/pcs; var ex=findStock(name);
-  if(ex){ ex.qty=Number(ex.qty)+pcs; ex.buyPrice=Math.round(buyPer); ex.buyPer=buyPer; ex.per=per; ex.sellUnits=units; }
-  else{ STORE.stock.push({name:name, qty:pcs, buyPrice:Math.round(buyPer), buyPer:buyPer, per:per, sellPrice:units[0].p, sellUnits:units}); }
-  save(); show('stock'); alert(name+' imeingia! '+pcs+' vipande');
+  var pcs=packs*per; var buyPer=totalBuy/pcs;
+  var ex=null; STORE.stock.forEach(function(s){ if(s.name.toLowerCase()===name.toLowerCase()) ex=s; });
+  if(ex){
+    var kabla = Number(ex.qty);
+    ex.qty = kabla + pcs;
+    ex.buyPrice = Math.round(buyPer); ex.buyPer = buyPer; ex.per = per; ex.sellUnits = units;
+    save(); show('stock');
+    alert('BOOST! '+name+' ilikuwa '+kabla+' sasa imekuwa '+ex.qty+' - Haikujidouble, imeongezea ile ile!');
+  } else {
+    STORE.stock.push({name:name, qty:pcs, buyPrice:Math.round(buyPer), buyPer:buyPer, per:per, sellPrice:units[0].p, sellUnits:units});
+    save(); show('stock'); alert(name+' mpya imeingia! '+pcs+' vipande');
+  }
 }
 function delStock(i){ if(!confirm('Mfute?')) return; STORE.stock.splice(i,1); save(); show('stock'); }
 function onProductChange(){
@@ -322,7 +338,21 @@ function doSale(){
   if(mode==='debt'){ STORE.debts.push({name:cust||'Mteja', borrowDate:today(), amt:totalSell, paid:0, note:'Mkopo - '+name, status:'Hajalipa'}); save(); show('sales'); alert('Mkopo! '+cust+' - '+F(totalSell)); }
   else{ STORE.inc.push({cat:name, desc:'Mauzo: '+name+' '+qty+' x '+u.l, amt:totalSell, from:cust, date:today()}); save(); show('sales'); alert('Mauzo! '+F(totalSell)+' | Faida '+F(profit)); }
 }
-function addCapital(){ var amt=num('capAmt'); if(!amt){ alert('Weka Kiasi'); return; } STORE.capital.push({amt:amt, note:val('capNote'), date:today()}); save(); show('capital'); alert('Mtaji '+F(amt)+' umewekwa!'); }
+function onCapType(){ var b=document.getElementById('mpesaKindBox'); if(!b) return; b.style.display = (val('capType')==='Mpesa') ? 'block' : 'none'; }
+function addCapital(){
+  var amt=num('capAmt'); var tp=val('capType')||'Nyingine'; var kind=val('capKind')||'Mtaji';
+  if(!amt){ alert('Weka Kiasi'); return; }
+  if(tp==='Mpesa' && kind==='Commission'){
+    STORE.inc.push({cat:'Mpesa', desc:'Commission ya Mpesa - '+val('capNote'), amt:amt, from:'Mpesa', date:today()});
+    STORE.capital.push({amt:0, type:'Mpesa-Commission', note:'Commission '+amt+' - '+val('capNote'), date:today()});
+    save(); show('capital');
+    alert('Commission ya Mpesa '+F(amt)+' imeongezwa kwenye FAIDA! Faida ya zamani haijafutwa, imeendelea tu!');
+  } else {
+    STORE.capital.push({amt:amt, type:tp, note:val('capNote'), date:today()});
+    save(); show('capital');
+    alert('Mtaji wa '+tp+' - '+F(amt)+' umewekwa! Sasa unaweza kuongezea tena!');
+  }
+}
 function addMpesa(){ var cust=val('mpCustomer'); var amt=num('mpAmt'); var comm=num('mpComm')||0; if(!cust||!amt){ alert('Weka Jina na Kiasi'); return; } STORE.mpesaTx.push({customer:cust, type:val('mpType'), amt:amt, commission:comm, date:today()}); if(comm) STORE.inc.push({cat:'Mpesa', desc:'Commission - '+cust, amt:comm, from:cust, date:today()}); save(); show('mpesa'); }
 function addDebt(){ var n=val('debtName'); var amt=num('debtAmt'); if(!n||!amt){ alert('Weka Jina na Amount'); return; } STORE.debts.push({name:n, borrowDate:today(), amt:amt, paid:0, note:val('debtNote'), status:'Hajalipa'}); save(); show('debts'); }
 function payDebt(i){ var d=STORE.debts[i]; var baki=Number(d.amt)-Number(d.paid||0); if(!confirm(d.name+' Amelipa '+F(baki)+' yote?')) return; d.paid=Number(d.amt); d.status='Amelipa'; STORE.inc.push({cat:'Wadai', desc:'Mdai Amelipa: '+d.name, amt:baki, from:d.name, date:today()}); save(); show('debts'); }
